@@ -58,10 +58,11 @@ Deno.serve(async (req: Request) => {
   const user = userData?.user;
   if (userError || !user) return fail(401, "UNAUTHORIZED", "Invalid or expired session");
   const { data: profile } = await admin.from("profiles").select("name, role, status, company_id").eq("id", user.id).single();
-  if (!profile || profile.status !== "ACTIVE" || !["FOUNDER_ADMIN", "EMPLOYEE"].includes(profile.role)) {
-    return fail(403, "FORBIDDEN", "Reports are available to the firm's team only.");
+  // Admins of a company only: employees, clients and accounts without a company can't use (or spend) the AI.
+  if (!profile || profile.status !== "ACTIVE" || profile.role !== "FOUNDER_ADMIN" || !profile.company_id) {
+    return fail(403, "FORBIDDEN", "AI reports are available to admins only.");
   }
-  const isAdmin = profile.role === "FOUNDER_ADMIN";
+  const isAdmin = true;
 
   let prompt = "";
   try {

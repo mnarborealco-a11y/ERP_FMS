@@ -36,13 +36,6 @@ const ADMIN_PROMPTS = [
   'Team scorecard: who improved and who slipped in the last 30 days?'
 ];
 
-const EMPLOYEE_PROMPTS = [
-  'What do I need to finish first this week?',
-  'Which of my filings are overdue, and by how much?',
-  'Summarise my score and what is pulling it down',
-  'Which of my clients still owe us data?'
-];
-
 const LOADING_LINES = ['Reading open filings…', 'Checking deadlines and step targets…', 'Looking at scores and workload…', 'Writing the report…'];
 
 async function generate(prompt: string): Promise<ReportResult> {
@@ -86,7 +79,9 @@ export default function ReportsPage() {
   }
 
   const latest = history[0];
-  const quick = isAdmin ? ADMIN_PROMPTS : EMPLOYEE_PROMPTS;
+  const quick = ADMIN_PROMPTS;
+
+  if (user && !isAdmin) return <EmptyState icon="shield" message="AI reports are available to admins only." />;
 
   return (
     <div>

@@ -104,7 +104,7 @@ Six hand-built, code-defined workflows. **There is no workflow builder** — the
 ## AI reports (`/reports`)
 
 - Edge Function `ai-report` (`supabase/functions/ai-report/index.ts`, deployed with verify_jwt off because it authenticates the caller itself). Calls Gemini (`GEMINI_API_KEY`, `GEMINI_MODEL` = `gemini-3.8-flash`; both are Supabase function secrets, never in the frontend or repo).
-- Data is read with the **caller's** JWT, so RLS scopes it (admins: whole firm incl. `scoring_overview`; employees: their own filings + `scoring_person`). Clients can't use it.
+- **Admins only** (FOUNDER_ADMIN with a company; user decision 2026-11-20). Data is read with the caller's JWT, so RLS scopes it to their firm.
 - Work-only: Gemini returns structured JSON `{allowed, reason, report}` and must refuse personal/unrelated requests; output is plain text (markdown stripped). Every request is logged to `ai_report_log` (admins see all, others their own; the service role needs explicit `select, insert` grants on new tables in this project). 30 requests per user per hour.
 
 ## Approvals — one tab, not scattered

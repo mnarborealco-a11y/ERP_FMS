@@ -22,8 +22,7 @@ const employeeNav: NavItem[] = [
   { href: '/matters', label: 'My Matters', icon: 'briefcase' },
   { href: '/tasks', label: 'My Tasks', icon: 'tasks' },
   { href: '/court', label: 'Court Appearances', icon: 'gavel' },
-  { href: '/my-score', label: 'My Score', icon: 'trophy' },
-  { href: '/reports', label: 'AI Reports', icon: 'sparkles' }
+  { href: '/my-score', label: 'My Score', icon: 'trophy' }
 ];
 
 // Clients only ever see filings where they're the client (RLS-scoped).
