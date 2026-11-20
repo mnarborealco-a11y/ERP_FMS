@@ -10,10 +10,72 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
+      ai_report_log: {
+        Row: {
+          allowed: boolean
+          company_id: string
+          created_at: string
+          id: string
+          prompt: string
+          reason: string | null
+          tokens: number | null
+          user_id: string
+        }
+        Insert: {
+          allowed: boolean
+          company_id: string
+          created_at?: string
+          id?: string
+          prompt: string
+          reason?: string | null
+          tokens?: number | null
+          user_id: string
+        }
+        Update: {
+          allowed?: boolean
+          company_id?: string
+          created_at?: string
+          id?: string
+          prompt?: string
+          reason?: string | null
+          tokens?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_report_log_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_report_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "active_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_report_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "active_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_report_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       approval_cycles: {
         Row: {
           client_round_number: number
@@ -176,68 +238,352 @@ export type Database = {
         }
         Relationships: []
       }
-      company_workflow_assignments: {
+      compliance_client_profiles: {
         Row: {
-          assigned_at: string
-          assigned_by: string | null
+          client_id: string
           company_id: string
-          id: string
-          is_active: boolean
-          tat_mode: Database["public"]["Enums"]["tat_mode_t"]
-          workflow_id: string
+          gst_frequency: Database["public"]["Enums"]["gst_frequency_t"]
+          updated_at: string
         }
         Insert: {
-          assigned_at?: string
-          assigned_by?: string | null
+          client_id: string
           company_id: string
-          id?: string
-          is_active?: boolean
-          tat_mode?: Database["public"]["Enums"]["tat_mode_t"]
-          workflow_id: string
+          gst_frequency?: Database["public"]["Enums"]["gst_frequency_t"]
+          updated_at?: string
         }
         Update: {
-          assigned_at?: string
-          assigned_by?: string | null
+          client_id?: string
           company_id?: string
-          id?: string
-          is_active?: boolean
-          tat_mode?: Database["public"]["Enums"]["tat_mode_t"]
-          workflow_id?: string
+          gst_frequency?: Database["public"]["Enums"]["gst_frequency_t"]
+          updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "company_workflow_assignments_assigned_by_fkey"
-            columns: ["assigned_by"]
-            isOneToOne: false
+            foreignKeyName: "compliance_client_profiles_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: true
             referencedRelation: "active_clients"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "company_workflow_assignments_assigned_by_fkey"
-            columns: ["assigned_by"]
-            isOneToOne: false
+            foreignKeyName: "compliance_client_profiles_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: true
             referencedRelation: "active_employees"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "company_workflow_assignments_assigned_by_fkey"
-            columns: ["assigned_by"]
-            isOneToOne: false
+            foreignKeyName: "compliance_client_profiles_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "company_workflow_assignments_company_id_fkey"
+            foreignKeyName: "compliance_client_profiles_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      compliance_client_workflows: {
+        Row: {
+          assigned_to: string | null
+          client_id: string
+          company_id: string
+          data_due_day: number | null
+          due_day: number | null
+          enabled: boolean
+          updated_at: string
+          workflow: Database["public"]["Enums"]["compliance_workflow_t"]
+        }
+        Insert: {
+          assigned_to?: string | null
+          client_id: string
+          company_id: string
+          data_due_day?: number | null
+          due_day?: number | null
+          enabled?: boolean
+          updated_at?: string
+          workflow: Database["public"]["Enums"]["compliance_workflow_t"]
+        }
+        Update: {
+          assigned_to?: string | null
+          client_id?: string
+          company_id?: string
+          data_due_day?: number | null
+          due_day?: number | null
+          enabled?: boolean
+          updated_at?: string
+          workflow?: Database["public"]["Enums"]["compliance_workflow_t"]
+        }
+        Relationships: [
           {
-            foreignKeyName: "company_workflow_assignments_workflow_id_fkey"
-            columns: ["workflow_id"]
+            foreignKeyName: "compliance_client_workflows_assigned_to_fkey"
+            columns: ["assigned_to"]
             isOneToOne: false
-            referencedRelation: "workflow_definitions"
+            referencedRelation: "active_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_client_workflows_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "active_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_client_workflows_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_client_workflows_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "active_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_client_workflows_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "active_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_client_workflows_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_client_workflows_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      compliance_company_modules: {
+        Row: {
+          company_id: string
+          create_day: number
+          created_at: string
+          enabled: boolean
+          updated_at: string
+          workflow: Database["public"]["Enums"]["compliance_workflow_t"]
+        }
+        Insert: {
+          company_id: string
+          create_day?: number
+          created_at?: string
+          enabled?: boolean
+          updated_at?: string
+          workflow: Database["public"]["Enums"]["compliance_workflow_t"]
+        }
+        Update: {
+          company_id?: string
+          create_day?: number
+          created_at?: string
+          enabled?: boolean
+          updated_at?: string
+          workflow?: Database["public"]["Enums"]["compliance_workflow_t"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "compliance_company_modules_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      compliance_filing_steps: {
+        Row: {
+          assigned_employee_id: string | null
+          company_id: string
+          completed_at: string | null
+          completed_by: string | null
+          entry_number: number
+          filing_id: string
+          id: string
+          notes: string | null
+          outcome: string | null
+          planned_at: string | null
+          started_at: string
+          step_key: string
+        }
+        Insert: {
+          assigned_employee_id?: string | null
+          company_id: string
+          completed_at?: string | null
+          completed_by?: string | null
+          entry_number?: number
+          filing_id: string
+          id?: string
+          notes?: string | null
+          outcome?: string | null
+          planned_at?: string | null
+          started_at?: string
+          step_key: string
+        }
+        Update: {
+          assigned_employee_id?: string | null
+          company_id?: string
+          completed_at?: string | null
+          completed_by?: string | null
+          entry_number?: number
+          filing_id?: string
+          id?: string
+          notes?: string | null
+          outcome?: string | null
+          planned_at?: string | null
+          started_at?: string
+          step_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "compliance_filing_steps_filing_id_fkey"
+            columns: ["filing_id"]
+            isOneToOne: false
+            referencedRelation: "compliance_filings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_filing_steps_filing_id_fkey"
+            columns: ["filing_id"]
+            isOneToOne: false
+            referencedRelation: "compliance_filings_overview"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      compliance_filings: {
+        Row: {
+          assigned_to: string | null
+          client_id: string
+          company_id: string
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          current_step: string | null
+          data_due_at: string | null
+          data_received_at: string | null
+          due_at: string
+          id: string
+          is_quarter_end: boolean
+          period_end: string
+          period_label: string
+          period_start: string
+          return_due_at: string | null
+          score_from: string | null
+          status: Database["public"]["Enums"]["filing_status_t"]
+          updated_at: string
+          variant: string | null
+          workflow: Database["public"]["Enums"]["compliance_workflow_t"]
+        }
+        Insert: {
+          assigned_to?: string | null
+          client_id: string
+          company_id: string
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_step?: string | null
+          data_due_at?: string | null
+          data_received_at?: string | null
+          due_at: string
+          id: string
+          is_quarter_end?: boolean
+          period_end: string
+          period_label: string
+          period_start: string
+          return_due_at?: string | null
+          score_from?: string | null
+          status?: Database["public"]["Enums"]["filing_status_t"]
+          updated_at?: string
+          variant?: string | null
+          workflow: Database["public"]["Enums"]["compliance_workflow_t"]
+        }
+        Update: {
+          assigned_to?: string | null
+          client_id?: string
+          company_id?: string
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_step?: string | null
+          data_due_at?: string | null
+          data_received_at?: string | null
+          due_at?: string
+          id?: string
+          is_quarter_end?: boolean
+          period_end?: string
+          period_label?: string
+          period_start?: string
+          return_due_at?: string | null
+          score_from?: string | null
+          status?: Database["public"]["Enums"]["filing_status_t"]
+          updated_at?: string
+          variant?: string | null
+          workflow?: Database["public"]["Enums"]["compliance_workflow_t"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "compliance_filings_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "active_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_filings_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "active_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_filings_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_filings_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "active_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_filings_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "active_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_filings_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_filings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]
@@ -1074,986 +1420,6 @@ export type Database = {
           },
         ]
       }
-      workflow_definitions: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          created_by_role: Database["public"]["Enums"]["step_actor_role_t"]
-          description: string | null
-          entity_id_prefix: string
-          entity_label: string
-          id: string
-          key: string
-          name: string
-          status: Database["public"]["Enums"]["workflow_definition_status_t"]
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          created_by_role: Database["public"]["Enums"]["step_actor_role_t"]
-          description?: string | null
-          entity_id_prefix: string
-          entity_label: string
-          id?: string
-          key: string
-          name: string
-          status?: Database["public"]["Enums"]["workflow_definition_status_t"]
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          created_by_role?: Database["public"]["Enums"]["step_actor_role_t"]
-          description?: string | null
-          entity_id_prefix?: string
-          entity_label?: string
-          id?: string
-          key?: string
-          name?: string
-          status?: Database["public"]["Enums"]["workflow_definition_status_t"]
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "workflow_definitions_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "active_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_definitions_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "active_employees"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_definitions_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      workflow_field_definitions: {
-        Row: {
-          created_at: string
-          field_type: Database["public"]["Enums"]["workflow_field_type_t"]
-          id: string
-          is_required: boolean
-          key: string
-          label: string
-          options: Json | null
-          order_index: number
-          penalize_client_on_no: boolean
-          references_workflow_id: string | null
-          step_id: string | null
-          updated_at: string
-          workflow_id: string
-        }
-        Insert: {
-          created_at?: string
-          field_type: Database["public"]["Enums"]["workflow_field_type_t"]
-          id?: string
-          is_required?: boolean
-          key: string
-          label: string
-          options?: Json | null
-          order_index?: number
-          penalize_client_on_no?: boolean
-          references_workflow_id?: string | null
-          step_id?: string | null
-          updated_at?: string
-          workflow_id: string
-        }
-        Update: {
-          created_at?: string
-          field_type?: Database["public"]["Enums"]["workflow_field_type_t"]
-          id?: string
-          is_required?: boolean
-          key?: string
-          label?: string
-          options?: Json | null
-          order_index?: number
-          penalize_client_on_no?: boolean
-          references_workflow_id?: string | null
-          step_id?: string | null
-          updated_at?: string
-          workflow_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "workflow_field_definitions_references_workflow_id_fkey"
-            columns: ["references_workflow_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_definitions"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_field_definitions_step_id_fkey"
-            columns: ["step_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_steps"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_field_definitions_workflow_id_fkey"
-            columns: ["workflow_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_definitions"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      workflow_instance_decisions: {
-        Row: {
-          company_id: string
-          created_at: string
-          decided_at: string | null
-          decided_by: string | null
-          decision: Database["public"]["Enums"]["cycle_decision_t"]
-          decision_notes: string | null
-          entry_number: number
-          id: string
-          instance_id: string
-          instance_step_id: string
-          scored_point: boolean
-          step_id: string
-          submitted_at: string
-          submitted_by: string | null
-        }
-        Insert: {
-          company_id: string
-          created_at?: string
-          decided_at?: string | null
-          decided_by?: string | null
-          decision?: Database["public"]["Enums"]["cycle_decision_t"]
-          decision_notes?: string | null
-          entry_number?: number
-          id?: string
-          instance_id: string
-          instance_step_id: string
-          scored_point?: boolean
-          step_id: string
-          submitted_at?: string
-          submitted_by?: string | null
-        }
-        Update: {
-          company_id?: string
-          created_at?: string
-          decided_at?: string | null
-          decided_by?: string | null
-          decision?: Database["public"]["Enums"]["cycle_decision_t"]
-          decision_notes?: string | null
-          entry_number?: number
-          id?: string
-          instance_id?: string
-          instance_step_id?: string
-          scored_point?: boolean
-          step_id?: string
-          submitted_at?: string
-          submitted_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "workflow_instance_decisions_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_decisions_decided_by_fkey"
-            columns: ["decided_by"]
-            isOneToOne: false
-            referencedRelation: "active_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_decisions_decided_by_fkey"
-            columns: ["decided_by"]
-            isOneToOne: false
-            referencedRelation: "active_employees"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_decisions_decided_by_fkey"
-            columns: ["decided_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_decisions_instance_id_fkey"
-            columns: ["instance_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_instances"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_decisions_instance_step_id_fkey"
-            columns: ["instance_step_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_instance_steps"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_decisions_step_id_fkey"
-            columns: ["step_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_steps"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_decisions_submitted_by_fkey"
-            columns: ["submitted_by"]
-            isOneToOne: false
-            referencedRelation: "active_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_decisions_submitted_by_fkey"
-            columns: ["submitted_by"]
-            isOneToOne: false
-            referencedRelation: "active_employees"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_decisions_submitted_by_fkey"
-            columns: ["submitted_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      workflow_instance_field_values: {
-        Row: {
-          company_id: string
-          created_at: string
-          field_id: string
-          id: string
-          instance_id: string
-          instance_step_id: string | null
-          updated_at: string
-          value: Json | null
-        }
-        Insert: {
-          company_id: string
-          created_at?: string
-          field_id: string
-          id?: string
-          instance_id: string
-          instance_step_id?: string | null
-          updated_at?: string
-          value?: Json | null
-        }
-        Update: {
-          company_id?: string
-          created_at?: string
-          field_id?: string
-          id?: string
-          instance_id?: string
-          instance_step_id?: string | null
-          updated_at?: string
-          value?: Json | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "workflow_instance_field_values_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_field_values_field_id_fkey"
-            columns: ["field_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_field_definitions"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_field_values_instance_id_fkey"
-            columns: ["instance_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_instances"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_field_values_instance_step_id_fkey"
-            columns: ["instance_step_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_instance_steps"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      workflow_instance_steps: {
-        Row: {
-          assigned_client_id: string | null
-          assigned_employee_id: string | null
-          company_id: string
-          completed_at: string | null
-          created_at: string
-          due_at: string | null
-          entry_number: number
-          id: string
-          instance_id: string
-          started_at: string
-          status: Database["public"]["Enums"]["step_status_t"]
-          step_id: string
-          tat_unit: Database["public"]["Enums"]["tat_unit_t"] | null
-          tat_value: number | null
-        }
-        Insert: {
-          assigned_client_id?: string | null
-          assigned_employee_id?: string | null
-          company_id: string
-          completed_at?: string | null
-          created_at?: string
-          due_at?: string | null
-          entry_number?: number
-          id?: string
-          instance_id: string
-          started_at?: string
-          status?: Database["public"]["Enums"]["step_status_t"]
-          step_id: string
-          tat_unit?: Database["public"]["Enums"]["tat_unit_t"] | null
-          tat_value?: number | null
-        }
-        Update: {
-          assigned_client_id?: string | null
-          assigned_employee_id?: string | null
-          company_id?: string
-          completed_at?: string | null
-          created_at?: string
-          due_at?: string | null
-          entry_number?: number
-          id?: string
-          instance_id?: string
-          started_at?: string
-          status?: Database["public"]["Enums"]["step_status_t"]
-          step_id?: string
-          tat_unit?: Database["public"]["Enums"]["tat_unit_t"] | null
-          tat_value?: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "workflow_instance_steps_assigned_client_id_fkey"
-            columns: ["assigned_client_id"]
-            isOneToOne: false
-            referencedRelation: "active_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_steps_assigned_client_id_fkey"
-            columns: ["assigned_client_id"]
-            isOneToOne: false
-            referencedRelation: "active_employees"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_steps_assigned_client_id_fkey"
-            columns: ["assigned_client_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_steps_assigned_employee_id_fkey"
-            columns: ["assigned_employee_id"]
-            isOneToOne: false
-            referencedRelation: "active_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_steps_assigned_employee_id_fkey"
-            columns: ["assigned_employee_id"]
-            isOneToOne: false
-            referencedRelation: "active_employees"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_steps_assigned_employee_id_fkey"
-            columns: ["assigned_employee_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_steps_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_steps_instance_id_fkey"
-            columns: ["instance_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_instances"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_steps_step_id_fkey"
-            columns: ["step_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_steps"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      workflow_instance_tat_overrides: {
-        Row: {
-          company_id: string
-          created_at: string
-          instance_id: string
-          step_id: string
-          unit: Database["public"]["Enums"]["tat_unit_t"]
-          value: number
-        }
-        Insert: {
-          company_id: string
-          created_at?: string
-          instance_id: string
-          step_id: string
-          unit: Database["public"]["Enums"]["tat_unit_t"]
-          value: number
-        }
-        Update: {
-          company_id?: string
-          created_at?: string
-          instance_id?: string
-          step_id?: string
-          unit?: Database["public"]["Enums"]["tat_unit_t"]
-          value?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "workflow_instance_tat_overrides_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_tat_overrides_instance_id_fkey"
-            columns: ["instance_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_instances"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_tat_overrides_step_id_fkey"
-            columns: ["step_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_steps"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      workflow_instance_transfer_requests: {
-        Row: {
-          company_id: string
-          decided_at: string | null
-          decided_by: string | null
-          decision_notes: string | null
-          from_employee_id: string
-          id: string
-          instance_id: string
-          reason: string
-          requested_at: string
-          requested_by: string
-          status: Database["public"]["Enums"]["request_status_t"]
-          to_employee_id: string
-        }
-        Insert: {
-          company_id: string
-          decided_at?: string | null
-          decided_by?: string | null
-          decision_notes?: string | null
-          from_employee_id: string
-          id?: string
-          instance_id: string
-          reason: string
-          requested_at?: string
-          requested_by: string
-          status?: Database["public"]["Enums"]["request_status_t"]
-          to_employee_id: string
-        }
-        Update: {
-          company_id?: string
-          decided_at?: string | null
-          decided_by?: string | null
-          decision_notes?: string | null
-          from_employee_id?: string
-          id?: string
-          instance_id?: string
-          reason?: string
-          requested_at?: string
-          requested_by?: string
-          status?: Database["public"]["Enums"]["request_status_t"]
-          to_employee_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "workflow_instance_transfer_requests_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_transfer_requests_decided_by_fkey"
-            columns: ["decided_by"]
-            isOneToOne: false
-            referencedRelation: "active_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_transfer_requests_decided_by_fkey"
-            columns: ["decided_by"]
-            isOneToOne: false
-            referencedRelation: "active_employees"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_transfer_requests_decided_by_fkey"
-            columns: ["decided_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_transfer_requests_from_employee_id_fkey"
-            columns: ["from_employee_id"]
-            isOneToOne: false
-            referencedRelation: "active_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_transfer_requests_from_employee_id_fkey"
-            columns: ["from_employee_id"]
-            isOneToOne: false
-            referencedRelation: "active_employees"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_transfer_requests_from_employee_id_fkey"
-            columns: ["from_employee_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_transfer_requests_instance_id_fkey"
-            columns: ["instance_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_instances"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_transfer_requests_requested_by_fkey"
-            columns: ["requested_by"]
-            isOneToOne: false
-            referencedRelation: "active_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_transfer_requests_requested_by_fkey"
-            columns: ["requested_by"]
-            isOneToOne: false
-            referencedRelation: "active_employees"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_transfer_requests_requested_by_fkey"
-            columns: ["requested_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_transfer_requests_to_employee_id_fkey"
-            columns: ["to_employee_id"]
-            isOneToOne: false
-            referencedRelation: "active_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_transfer_requests_to_employee_id_fkey"
-            columns: ["to_employee_id"]
-            isOneToOne: false
-            referencedRelation: "active_employees"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instance_transfer_requests_to_employee_id_fkey"
-            columns: ["to_employee_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      workflow_instances: {
-        Row: {
-          assigned_to: string
-          client_id: string | null
-          company_id: string
-          created_at: string
-          created_by: string | null
-          current_step_id: string | null
-          fixed_due_at: string | null
-          id: string
-          recurring_schedule_id: string | null
-          status: Database["public"]["Enums"]["matter_status_t"]
-          title: string
-          updated_at: string
-          workflow_id: string
-        }
-        Insert: {
-          assigned_to: string
-          client_id?: string | null
-          company_id: string
-          created_at?: string
-          created_by?: string | null
-          current_step_id?: string | null
-          fixed_due_at?: string | null
-          id: string
-          recurring_schedule_id?: string | null
-          status?: Database["public"]["Enums"]["matter_status_t"]
-          title: string
-          updated_at?: string
-          workflow_id: string
-        }
-        Update: {
-          assigned_to?: string
-          client_id?: string | null
-          company_id?: string
-          created_at?: string
-          created_by?: string | null
-          current_step_id?: string | null
-          fixed_due_at?: string | null
-          id?: string
-          recurring_schedule_id?: string | null
-          status?: Database["public"]["Enums"]["matter_status_t"]
-          title?: string
-          updated_at?: string
-          workflow_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "workflow_instances_assigned_to_fkey"
-            columns: ["assigned_to"]
-            isOneToOne: false
-            referencedRelation: "active_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instances_assigned_to_fkey"
-            columns: ["assigned_to"]
-            isOneToOne: false
-            referencedRelation: "active_employees"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instances_assigned_to_fkey"
-            columns: ["assigned_to"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instances_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "active_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instances_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "active_employees"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instances_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instances_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instances_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "active_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instances_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "active_employees"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instances_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instances_current_step_id_fkey"
-            columns: ["current_step_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_steps"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instances_recurring_schedule_id_fkey"
-            columns: ["recurring_schedule_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_recurring_schedules"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_instances_workflow_id_fkey"
-            columns: ["workflow_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_definitions"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      workflow_recurring_schedules: {
-        Row: {
-          anchor_date: string
-          assigned_to: string
-          client_id: string | null
-          company_id: string
-          created_at: string
-          created_by: string
-          field_values: Json
-          id: string
-          is_active: boolean
-          next_due_date: string
-          recurrence_interval: number
-          recurrence_unit: Database["public"]["Enums"]["recurrence_unit_t"]
-          step_tat_overrides: Json
-          updated_at: string
-          workflow_id: string
-        }
-        Insert: {
-          anchor_date: string
-          assigned_to: string
-          client_id?: string | null
-          company_id: string
-          created_at?: string
-          created_by: string
-          field_values?: Json
-          id?: string
-          is_active?: boolean
-          next_due_date: string
-          recurrence_interval: number
-          recurrence_unit: Database["public"]["Enums"]["recurrence_unit_t"]
-          step_tat_overrides?: Json
-          updated_at?: string
-          workflow_id: string
-        }
-        Update: {
-          anchor_date?: string
-          assigned_to?: string
-          client_id?: string | null
-          company_id?: string
-          created_at?: string
-          created_by?: string
-          field_values?: Json
-          id?: string
-          is_active?: boolean
-          next_due_date?: string
-          recurrence_interval?: number
-          recurrence_unit?: Database["public"]["Enums"]["recurrence_unit_t"]
-          step_tat_overrides?: Json
-          updated_at?: string
-          workflow_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "workflow_recurring_schedules_assigned_to_fkey"
-            columns: ["assigned_to"]
-            isOneToOne: false
-            referencedRelation: "active_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_recurring_schedules_assigned_to_fkey"
-            columns: ["assigned_to"]
-            isOneToOne: false
-            referencedRelation: "active_employees"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_recurring_schedules_assigned_to_fkey"
-            columns: ["assigned_to"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_recurring_schedules_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "active_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_recurring_schedules_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "active_employees"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_recurring_schedules_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_recurring_schedules_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_recurring_schedules_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "active_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_recurring_schedules_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "active_employees"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_recurring_schedules_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_recurring_schedules_workflow_id_fkey"
-            columns: ["workflow_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_definitions"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      workflow_steps: {
-        Row: {
-          actor_role: Database["public"]["Enums"]["step_actor_role_t"]
-          created_at: string
-          default_tat_unit: Database["public"]["Enums"]["tat_unit_t"] | null
-          default_tat_value: number | null
-          id: string
-          is_entry_step: boolean
-          key: string
-          name: string
-          next_step_id: string | null
-          order_index: number
-          reject_next_step_id: string | null
-          requires_notes_on_reject: boolean
-          scores_on_overdue: boolean
-          scores_on_reentry: boolean
-          step_kind: Database["public"]["Enums"]["step_kind_t"]
-          updated_at: string
-          workflow_id: string
-        }
-        Insert: {
-          actor_role: Database["public"]["Enums"]["step_actor_role_t"]
-          created_at?: string
-          default_tat_unit?: Database["public"]["Enums"]["tat_unit_t"] | null
-          default_tat_value?: number | null
-          id?: string
-          is_entry_step?: boolean
-          key: string
-          name: string
-          next_step_id?: string | null
-          order_index?: number
-          reject_next_step_id?: string | null
-          requires_notes_on_reject?: boolean
-          scores_on_overdue?: boolean
-          scores_on_reentry?: boolean
-          step_kind: Database["public"]["Enums"]["step_kind_t"]
-          updated_at?: string
-          workflow_id: string
-        }
-        Update: {
-          actor_role?: Database["public"]["Enums"]["step_actor_role_t"]
-          created_at?: string
-          default_tat_unit?: Database["public"]["Enums"]["tat_unit_t"] | null
-          default_tat_value?: number | null
-          id?: string
-          is_entry_step?: boolean
-          key?: string
-          name?: string
-          next_step_id?: string | null
-          order_index?: number
-          reject_next_step_id?: string | null
-          requires_notes_on_reject?: boolean
-          scores_on_overdue?: boolean
-          scores_on_reentry?: boolean
-          step_kind?: Database["public"]["Enums"]["step_kind_t"]
-          updated_at?: string
-          workflow_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "workflow_steps_next_step_id_fkey"
-            columns: ["next_step_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_steps"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_steps_reject_next_step_id_fkey"
-            columns: ["reject_next_step_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_steps"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "workflow_steps_workflow_id_fkey"
-            columns: ["workflow_id"]
-            isOneToOne: false
-            referencedRelation: "workflow_definitions"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
     }
     Views: {
       active_clients: {
@@ -2086,6 +1452,88 @@ export type Database = {
         }
         Relationships: []
       }
+      compliance_filings_overview: {
+        Row: {
+          assigned_to: string | null
+          assignee_name: string | null
+          client_delay_days: number | null
+          client_id: string | null
+          client_name: string | null
+          company_id: string | null
+          completed_at: string | null
+          created_at: string | null
+          created_by: string | null
+          current_planned_at: string | null
+          current_step: string | null
+          data_due_at: string | null
+          data_received_at: string | null
+          due_at: string | null
+          effective_due_at: string | null
+          effective_return_due_at: string | null
+          id: string | null
+          is_quarter_end: boolean | null
+          period_end: string | null
+          period_label: string | null
+          period_start: string | null
+          return_due_at: string | null
+          score_from: string | null
+          status: Database["public"]["Enums"]["filing_status_t"] | null
+          updated_at: string | null
+          variant: string | null
+          workflow: Database["public"]["Enums"]["compliance_workflow_t"] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "compliance_filings_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "active_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_filings_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "active_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_filings_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_filings_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "active_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_filings_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "active_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_filings_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_filings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       add_calendar_interval: {
@@ -2105,6 +1553,10 @@ export type Database = {
         Returns: string
       }
       admin_list_users: { Args: never; Returns: Json }
+      admin_set_user_email: {
+        Args: { p_email: string; p_user_id: string }
+        Returns: Json
+      }
       admin_update_user: {
         Args: {
           p_name?: string
@@ -2112,18 +1564,6 @@ export type Database = {
           p_status?: Database["public"]["Enums"]["user_status_t"]
           p_user_id: string
         }
-        Returns: Json
-      }
-      company_workflow_assign: {
-        Args: {
-          p_company_id: string
-          p_tat_mode?: Database["public"]["Enums"]["tat_mode_t"]
-          p_workflow_id: string
-        }
-        Returns: Json
-      }
-      company_workflow_unassign: {
-        Args: { p_company_id: string; p_workflow_id: string }
         Returns: Json
       }
       complete_matter_step: {
@@ -2155,6 +1595,195 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      compliance_catalog: { Args: never; Returns: Json }
+      compliance_client_settings_save: {
+        Args: {
+          p_client_id: string
+          p_gst_frequency: Database["public"]["Enums"]["gst_frequency_t"]
+          p_workflows: Json
+        }
+        Returns: Json
+      }
+      compliance_create_filing_internal: {
+        Args: {
+          p_actor: string
+          p_assigned_to: string
+          p_client_id: string
+          p_company_id: string
+          p_only_if_on_time: boolean
+          p_period_start: string
+          p_workflow: Database["public"]["Enums"]["compliance_workflow_t"]
+        }
+        Returns: {
+          assigned_to: string | null
+          client_id: string
+          company_id: string
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          current_step: string | null
+          data_due_at: string | null
+          data_received_at: string | null
+          due_at: string
+          id: string
+          is_quarter_end: boolean
+          period_end: string
+          period_label: string
+          period_start: string
+          return_due_at: string | null
+          score_from: string | null
+          status: Database["public"]["Enums"]["filing_status_t"]
+          updated_at: string
+          variant: string | null
+          workflow: Database["public"]["Enums"]["compliance_workflow_t"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "compliance_filings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      compliance_day_in_month: {
+        Args: { p_day: number; p_month_start: string }
+        Returns: string
+      }
+      compliance_deadline: {
+        Args: {
+          f: Database["public"]["Tables"]["compliance_filings"]["Row"]
+          p_at: string
+          p_milestone: string
+        }
+        Returns: string
+      }
+      compliance_due_ts: {
+        Args: {
+          p_date: string
+          p_workflow: Database["public"]["Enums"]["compliance_workflow_t"]
+        }
+        Returns: string
+      }
+      compliance_effective_due: {
+        Args: {
+          f: Database["public"]["Tables"]["compliance_filings"]["Row"]
+          p_at: string
+          p_milestone: string
+        }
+        Returns: string
+      }
+      compliance_eod: { Args: { p_date: string }; Returns: string }
+      compliance_filing_advance: {
+        Args: {
+          p_filing_id: string
+          p_notes?: string
+          p_outcome?: string
+          p_received_on?: string
+          p_step_key: string
+        }
+        Returns: Json
+      }
+      compliance_filing_cancel: { Args: { p_filing_id: string }; Returns: Json }
+      compliance_filing_create: {
+        Args: {
+          p_assigned_to?: string
+          p_client_id: string
+          p_period_start: string
+          p_workflow: Database["public"]["Enums"]["compliance_workflow_t"]
+        }
+        Returns: Json
+      }
+      compliance_filing_reassign: {
+        Args: { p_employee_id: string; p_filing_id: string }
+        Returns: Json
+      }
+      compliance_generate_due: {
+        Args: { p_company_id?: string }
+        Returns: number
+      }
+      compliance_grace_days: {
+        Args: {
+          f: Database["public"]["Tables"]["compliance_filings"]["Row"]
+          p_at: string
+        }
+        Returns: number
+      }
+      compliance_module_save: {
+        Args: {
+          p_create_day: number
+          p_workflow: Database["public"]["Enums"]["compliance_workflow_t"]
+        }
+        Returns: Json
+      }
+      compliance_next_step: {
+        Args: {
+          p_after: string
+          p_include_conditional?: boolean
+          p_is_quarter_end: boolean
+          p_workflow: Database["public"]["Enums"]["compliance_workflow_t"]
+        }
+        Returns: string
+      }
+      compliance_path_next: {
+        Args: {
+          f: Database["public"]["Tables"]["compliance_filings"]["Row"]
+          p_after: string
+          p_include_conditional: boolean
+        }
+        Returns: string
+      }
+      compliance_period: {
+        Args: {
+          p_data_due_day: number
+          p_due_day: number
+          p_gst_frequency: Database["public"]["Enums"]["gst_frequency_t"]
+          p_period_start: string
+          p_workflow: Database["public"]["Enums"]["compliance_workflow_t"]
+        }
+        Returns: {
+          data_due_at: string
+          due_at: string
+          filing_month: string
+          is_quarter_end: boolean
+          period_end: string
+          period_label: string
+          period_start: string
+          return_due_at: string
+        }[]
+      }
+      compliance_planned_at: {
+        Args: {
+          f: Database["public"]["Tables"]["compliance_filings"]["Row"]
+          p_key: string
+        }
+        Returns: string
+      }
+      compliance_run_generator: { Args: never; Returns: number }
+      compliance_score_filing: {
+        Args: { p_at: string; p_filing_id: string }
+        Returns: number
+      }
+      compliance_step_applies: {
+        Args: {
+          f: Database["public"]["Tables"]["compliance_filings"]["Row"]
+          p_key: string
+        }
+        Returns: boolean
+      }
+      compliance_step_def: {
+        Args: {
+          p_step_key: string
+          p_workflow: Database["public"]["Enums"]["compliance_workflow_t"]
+        }
+        Returns: Json
+      }
+      compliance_step_set_planned: {
+        Args: { p_filing_id: string; p_planned_at: string }
+        Returns: Json
+      }
+      compliance_variant_option: {
+        Args: { f: Database["public"]["Tables"]["compliance_filings"]["Row"] }
+        Returns: Json
+      }
       compute_due_at: {
         Args: {
           p_company_id: string
@@ -2177,31 +1806,6 @@ export type Database = {
       current_role_claim: { Args: never; Returns: string }
       dashboard_admin: { Args: never; Returns: Json }
       dashboard_employee: { Args: never; Returns: Json }
-      generate_due_recurring_instances: { Args: never; Returns: number }
-      generate_recurring_instance: {
-        Args: { p_schedule_id: string }
-        Returns: {
-          assigned_to: string
-          client_id: string | null
-          company_id: string
-          created_at: string
-          created_by: string | null
-          current_step_id: string | null
-          fixed_due_at: string | null
-          id: string
-          recurring_schedule_id: string | null
-          status: Database["public"]["Enums"]["matter_status_t"]
-          title: string
-          updated_at: string
-          workflow_id: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "workflow_instances"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
       is_active_caller: { Args: never; Returns: boolean }
       is_admin_caller: { Args: never; Returns: boolean }
       is_non_working_day: {
@@ -2306,60 +1910,6 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      open_workflow_instance_step: {
-        Args: {
-          p_actor_id: string
-          p_company_id: string
-          p_instance_id: string
-          p_started_at?: string
-          p_step_id: string
-        }
-        Returns: {
-          assigned_client_id: string | null
-          assigned_employee_id: string | null
-          company_id: string
-          completed_at: string | null
-          created_at: string
-          due_at: string | null
-          entry_number: number
-          id: string
-          instance_id: string
-          started_at: string
-          status: Database["public"]["Enums"]["step_status_t"]
-          step_id: string
-          tat_unit: Database["public"]["Enums"]["tat_unit_t"] | null
-          tat_value: number | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "workflow_instance_steps"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
-      recurring_schedule_create: {
-        Args: {
-          p_anchor_date: string
-          p_assigned_to: string
-          p_client_id?: string
-          p_field_values?: Json
-          p_recurrence_interval: number
-          p_recurrence_unit: Database["public"]["Enums"]["recurrence_unit_t"]
-          p_step_tat_overrides?: Json
-          p_workflow_id: string
-        }
-        Returns: Json
-      }
-      recurring_schedule_update: {
-        Args: {
-          p_assigned_to?: string
-          p_clear_client?: boolean
-          p_client_id?: string
-          p_is_active?: boolean
-          p_schedule_id: string
-        }
-        Returns: Json
-      }
       require_any_matter: {
         Args: { p_company_id: string; p_matter_id: string }
         Returns: {
@@ -2452,7 +2002,25 @@ export type Database = {
         Args: { p_role?: Database["public"]["Enums"]["role_t"] }
         Returns: Json
       }
+      scoring_overview: {
+        Args: {
+          p_days?: number
+          p_role?: Database["public"]["Enums"]["role_t"]
+        }
+        Returns: Json
+      }
+      scoring_person: {
+        Args: { p_days?: number; p_person_id?: string }
+        Returns: Json
+      }
       scoring_recompute_overdue_now: { Args: never; Returns: Json }
+      scoring_source: {
+        Args: {
+          p_ref_id: string
+          p_ref_type: Database["public"]["Enums"]["score_ref_t"]
+        }
+        Returns: string
+      }
       start_of_next_day: { Args: { ts: string }; Returns: string }
       super_admin_create_company: {
         Args: {
@@ -2466,8 +2034,18 @@ export type Database = {
         }
         Returns: Json
       }
+      super_admin_get_compliance_modules: {
+        Args: { p_company_id: string }
+        Returns: Json
+      }
       super_admin_list_companies: { Args: never; Returns: Json }
-      super_admin_list_workflows: { Args: never; Returns: Json }
+      super_admin_set_compliance_modules: {
+        Args: {
+          p_company_id: string
+          p_workflows: Database["public"]["Enums"]["compliance_workflow_t"][]
+        }
+        Returns: Json
+      }
       super_admin_update_company: {
         Args: {
           p_color_primary?: string
@@ -2533,144 +2111,6 @@ export type Database = {
         }
         Returns: Json
       }
-      validate_workflow_field_value: {
-        Args: {
-          p_company_id: string
-          p_field: Database["public"]["Tables"]["workflow_field_definitions"]["Row"]
-          p_value: Json
-        }
-        Returns: undefined
-      }
-      workflow_definition_create: {
-        Args: {
-          p_created_by_role: Database["public"]["Enums"]["step_actor_role_t"]
-          p_description?: string
-          p_entity_id_prefix: string
-          p_entity_label: string
-          p_key: string
-          p_name: string
-        }
-        Returns: Json
-      }
-      workflow_definition_get: {
-        Args: { p_workflow_id: string }
-        Returns: Json
-      }
-      workflow_definition_update: {
-        Args: {
-          p_description?: string
-          p_name?: string
-          p_status?: Database["public"]["Enums"]["workflow_definition_status_t"]
-          p_workflow_id: string
-        }
-        Returns: Json
-      }
-      workflow_field_create: {
-        Args: {
-          p_field_type: Database["public"]["Enums"]["workflow_field_type_t"]
-          p_is_required?: boolean
-          p_key: string
-          p_label: string
-          p_options?: Json
-          p_order_index?: number
-          p_penalize_client_on_no?: boolean
-          p_references_workflow_id?: string
-          p_step_id?: string
-          p_workflow_id: string
-        }
-        Returns: Json
-      }
-      workflow_field_delete: { Args: { p_field_id: string }; Returns: Json }
-      workflow_field_update: {
-        Args: {
-          p_field_id: string
-          p_is_required?: boolean
-          p_label?: string
-          p_options?: Json
-          p_order_index?: number
-          p_penalize_client_on_no?: boolean
-        }
-        Returns: Json
-      }
-      workflow_instance_complete_action: {
-        Args: {
-          p_field_values?: Json
-          p_instance_id: string
-          p_step_id: string
-        }
-        Returns: Json
-      }
-      workflow_instance_create: {
-        Args: {
-          p_assigned_to: string
-          p_client_id?: string
-          p_field_values?: Json
-          p_tat?: Json
-          p_title: string
-          p_workflow_id: string
-        }
-        Returns: Json
-      }
-      workflow_instance_decide: {
-        Args: {
-          p_decision: Database["public"]["Enums"]["cycle_decision_t"]
-          p_field_values?: Json
-          p_instance_id: string
-          p_instance_step_id: string
-          p_notes?: string
-          p_step_id: string
-        }
-        Returns: Json
-      }
-      workflow_instance_decide_transfer: {
-        Args: {
-          p_decision: Database["public"]["Enums"]["request_status_t"]
-          p_notes?: string
-          p_transfer_request_id: string
-        }
-        Returns: Json
-      }
-      workflow_instance_get: { Args: { p_instance_id: string }; Returns: Json }
-      workflow_instance_request_transfer: {
-        Args: {
-          p_instance_id: string
-          p_reason: string
-          p_to_employee_id: string
-        }
-        Returns: Json
-      }
-      workflow_step_create: {
-        Args: {
-          p_actor_role: Database["public"]["Enums"]["step_actor_role_t"]
-          p_is_entry_step?: boolean
-          p_key: string
-          p_name: string
-          p_order_index?: number
-          p_step_kind: Database["public"]["Enums"]["step_kind_t"]
-          p_workflow_id: string
-        }
-        Returns: Json
-      }
-      workflow_step_delete: { Args: { p_step_id: string }; Returns: Json }
-      workflow_step_update: {
-        Args: {
-          p_actor_role?: Database["public"]["Enums"]["step_actor_role_t"]
-          p_clear_default_tat?: boolean
-          p_clear_next_step?: boolean
-          p_clear_reject_next_step?: boolean
-          p_default_tat_unit?: Database["public"]["Enums"]["tat_unit_t"]
-          p_default_tat_value?: number
-          p_name?: string
-          p_next_step_id?: string
-          p_order_index?: number
-          p_reject_next_step_id?: string
-          p_requires_notes_on_reject?: boolean
-          p_scores_on_overdue?: boolean
-          p_scores_on_reentry?: boolean
-          p_step_id: string
-        }
-        Returns: Json
-      }
       working_days_late: {
         Args: { due_at: string; p_company_id: string; reference_at: string }
         Returns: number
@@ -2678,8 +2118,17 @@ export type Database = {
     }
     Enums: {
       company_status_t: "ACTIVE" | "SUSPENDED"
+      compliance_workflow_t:
+        | "GSTR1"
+        | "GSTR3B"
+        | "TDS_SALARIED"
+        | "TDS_NON_SALARIED"
+        | "ADVANCE_TAX"
+        | "ACCOUNTING"
       cycle_decision_t: "PENDING" | "APPROVED" | "CHANGES_REQUESTED"
       cycle_type_t: "FOUNDER_REVIEW" | "CLIENT_REVIEW"
+      filing_status_t: "IN_PROGRESS" | "COMPLETED" | "CANCELLED"
+      gst_frequency_t: "MONTHLY" | "QUARTERLY"
       initiated_by_t: "ADMIN" | "EMPLOYEE"
       matter_status_t: "IN_PROGRESS" | "COMPLETED" | "CANCELLED"
       matter_step_t:
@@ -2710,8 +2159,7 @@ export type Database = {
         | "TASK"
         | "WORKFLOW_INSTANCE_STEP"
         | "WORKFLOW_INSTANCE_DECISION"
-      step_actor_role_t: "ASSIGNEE" | "COMPANY_ADMIN" | "CLIENT"
-      step_kind_t: "ACTION" | "DECISION"
+        | "COMPLIANCE_FILING"
       step_status_t:
         | "IN_PROGRESS"
         | "PENDING"
@@ -2725,19 +2173,8 @@ export type Database = {
         | "FILING"
       task_priority_t: "LOW" | "MEDIUM" | "HIGH" | "URGENT"
       task_status_t: "OPEN" | "IN_PROGRESS" | "DONE" | "CANCELLED"
-      tat_mode_t: "DEFAULT" | "PER_INSTANCE"
       tat_unit_t: "DAYS" | "HOURS"
       user_status_t: "ACTIVE" | "DISABLED"
-      workflow_definition_status_t: "ACTIVE" | "ARCHIVED"
-      workflow_field_type_t:
-        | "TEXT"
-        | "NUMBER"
-        | "DATE"
-        | "SINGLE_SELECT"
-        | "MULTI_SELECT"
-        | "EMPLOYEE_PICKER"
-        | "YES_NO"
-        | "INSTANCE_REFERENCE"
     }
     CompositeTypes: {
       auth_ctx: {
@@ -2870,8 +2307,18 @@ export const Constants = {
   public: {
     Enums: {
       company_status_t: ["ACTIVE", "SUSPENDED"],
+      compliance_workflow_t: [
+        "GSTR1",
+        "GSTR3B",
+        "TDS_SALARIED",
+        "TDS_NON_SALARIED",
+        "ADVANCE_TAX",
+        "ACCOUNTING",
+      ],
       cycle_decision_t: ["PENDING", "APPROVED", "CHANGES_REQUESTED"],
       cycle_type_t: ["FOUNDER_REVIEW", "CLIENT_REVIEW"],
+      filing_status_t: ["IN_PROGRESS", "COMPLETED", "CANCELLED"],
+      gst_frequency_t: ["MONTHLY", "QUARTERLY"],
       initiated_by_t: ["ADMIN", "EMPLOYEE"],
       matter_status_t: ["IN_PROGRESS", "COMPLETED", "CANCELLED"],
       matter_step_t: [
@@ -2904,9 +2351,8 @@ export const Constants = {
         "TASK",
         "WORKFLOW_INSTANCE_STEP",
         "WORKFLOW_INSTANCE_DECISION",
+        "COMPLIANCE_FILING",
       ],
-      step_actor_role_t: ["ASSIGNEE", "COMPANY_ADMIN", "CLIENT"],
-      step_kind_t: ["ACTION", "DECISION"],
       step_status_t: [
         "IN_PROGRESS",
         "PENDING",
@@ -2922,20 +2368,8 @@ export const Constants = {
       ],
       task_priority_t: ["LOW", "MEDIUM", "HIGH", "URGENT"],
       task_status_t: ["OPEN", "IN_PROGRESS", "DONE", "CANCELLED"],
-      tat_mode_t: ["DEFAULT", "PER_INSTANCE"],
       tat_unit_t: ["DAYS", "HOURS"],
       user_status_t: ["ACTIVE", "DISABLED"],
-      workflow_definition_status_t: ["ACTIVE", "ARCHIVED"],
-      workflow_field_type_t: [
-        "TEXT",
-        "NUMBER",
-        "DATE",
-        "SINGLE_SELECT",
-        "MULTI_SELECT",
-        "EMPLOYEE_PICKER",
-        "YES_NO",
-        "INSTANCE_REFERENCE",
-      ],
     },
   },
 } as const

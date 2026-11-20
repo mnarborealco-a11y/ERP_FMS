@@ -121,76 +121,96 @@ export interface CourtAppearanceResponse {
 }
 
 // ---------------------------------------------------------------------------
-// Generic workflow engine (Phase 2) -- super-admin-authored process
-// definitions running on a shared engine. Matters/Court Appearance are two
-// instances of this engine, not bespoke features.
+// Compliance modules (GSTR1, GSTR3B, TDS, Advance Tax, Accounting). Steps are
+// defined once in the `compliance_catalog()` Postgres function.
 // ---------------------------------------------------------------------------
-export type WorkflowDefinitionStatus = Enums<'workflow_definition_status_t'>;
-export type StepKind = Enums<'step_kind_t'>;
-export type StepActorRole = Enums<'step_actor_role_t'>;
-export type WorkflowFieldType = Enums<'workflow_field_type_t'>;
-export type TatMode = Enums<'tat_mode_t'>;
+export type ComplianceWorkflow = Enums<'compliance_workflow_t'>;
+export type GstFrequency = Enums<'gst_frequency_t'>;
+export type FilingStatus = Enums<'filing_status_t'>;
 
-export type WorkflowDefinition = Tables<'workflow_definitions'>;
-export type WorkflowStep = Tables<'workflow_steps'>;
-export type WorkflowFieldDefinition = Tables<'workflow_field_definitions'>;
-export type CompanyWorkflowAssignment = Tables<'company_workflow_assignments'>;
-export type WorkflowInstance = Tables<'workflow_instances'>;
-export type WorkflowInstanceStep = Tables<'workflow_instance_steps'>;
-export type WorkflowInstanceDecision = Tables<'workflow_instance_decisions'>;
-export type WorkflowInstanceFieldValue = Tables<'workflow_instance_field_values'>;
-export type WorkflowInstanceTatOverride = Tables<'workflow_instance_tat_overrides'>;
-export type WorkflowInstanceTransferRequest = Tables<'workflow_instance_transfer_requests'>;
-export type RecurrenceUnit = Enums<'recurrence_unit_t'>;
-export type WorkflowRecurringSchedule = Tables<'workflow_recurring_schedules'>;
+export type ComplianceFiling = Tables<'compliance_filings'>;
+export type ComplianceFilingStep = Tables<'compliance_filing_steps'>;
+export type ComplianceCompanyModule = Tables<'compliance_company_modules'>;
+export type ComplianceClientProfile = Tables<'compliance_client_profiles'>;
+export type ComplianceClientWorkflow = Tables<'compliance_client_workflows'>;
 
-export interface FieldOption {
+// The view's computed columns are always present for a real row.
+export type ComplianceFilingOverview = Omit<
+  Database['public']['Views']['compliance_filings_overview']['Row'],
+  'id' | 'workflow' | 'status' | 'period_label' | 'due_at' | 'client_name' | 'client_delay_days' | 'created_at' | 'is_quarter_end'
+> & {
+  id: string;
+  workflow: ComplianceWorkflow;
+  status: FilingStatus;
+  period_label: string;
+  due_at: string;
+  client_name: string;
+  client_delay_days: number;
+  created_at: string;
+  is_quarter_end: boolean;
+};
+
+export type CatalogStepKind = 'TASK' | 'APPROVAL' | 'CHECK' | 'CHOICE';
+export type CatalogActor = 'EMPLOYEE' | 'ADMIN';
+export type Milestone = 'DUE' | 'PAYMENT' | 'RETURN' | 'STEP';
+
+export interface CatalogOption {
   value: string;
   label: string;
+  hint?: string;
+  skip?: string[];
+  endAfter?: string;
+  close?: boolean;
+  noData?: boolean;
 }
 
-export interface WorkflowInstanceMutationResponse {
-  instance: WorkflowInstance;
-}
-export interface WorkflowInstanceGetResponse {
-  instance: WorkflowInstance | null;
-  steps: WorkflowInstanceStep[];
-  decisions: WorkflowInstanceDecision[];
-  fieldValues: WorkflowInstanceFieldValue[];
-  transferRequests: WorkflowInstanceTransferRequest[];
-}
-export interface WorkflowTransferMutationResponse {
-  transferRequest: WorkflowInstanceTransferRequest;
-  instance?: WorkflowInstance;
-}
-export interface RecurringScheduleMutationResponse {
-  schedule: WorkflowRecurringSchedule;
-  instance?: WorkflowInstance;
+export interface CatalogStep {
+  key: string;
+  label: string;
+  kind: CatalogStepKind;
+  actor: CatalogActor;
+  dataMarker?: boolean;
+  quarterOnly?: boolean;
+  conditional?: boolean;
+  milestone?: Milestone;
+  milestoneLabel?: string;
+  rejectTo?: string;
+  question?: string;
+  options?: CatalogOption[];
+  naLabel?: string;
+  /** Months (1-12) of the period this step runs in, e.g. [3] for TDS Salaried year-end steps. */
+  onlyMonths?: number[];
+  /** Label for the data step's date field (defaults to "Data received from client on"). */
+  dataLabel?: string;
+  plan?: 'DUE' | 'DAY_OF_MONTH' | 'DATA_PLUS_2_WORKING_DAYS' | 'AFTER_PREV_DAYS' | 'AFTER_PREV_HOURS';
+  planDay?: number;
+  planBase?: 'DUE' | 'RETURN';
+  planMonthOffset?: number;
+  planShift?: 'PREV' | 'NEXT';
+  planDays?: number;
+  planHours?: number;
+  planAfterStep?: string;
+  planNoCap?: boolean;
+  planCapDay?: number;
+  planCutoffDays?: number;
 }
 
-// Super-admin authoring RPC responses
-export interface WorkflowDefinitionMutationResponse {
-  workflow: WorkflowDefinition;
+export interface CatalogWorkflow {
+  name: string;
+  description: string;
+  cadence: string;
+  prefix: string;
+  usesGstFrequency: boolean;
+  dueDayConfigurable: boolean;
+  defaultDueDay?: Partial<Record<GstFrequency, number | null>>;
+  statutoryDue?: string;
+  dueTime?: string;
+  dueOnNonWorkingDay?: 'PREVIOUS_WORKING_DAY';
+  /** One entry per client per day, logged by hand (Accounting); employees may log them too. */
+  daily?: boolean;
+  steps: CatalogStep[];
 }
-export interface WorkflowStepMutationResponse {
-  step: WorkflowStep;
-}
-export interface WorkflowFieldMutationResponse {
-  field: WorkflowFieldDefinition;
-}
-export interface CompanyWorkflowAssignmentResponse {
-  assignment: CompanyWorkflowAssignment;
-}
-export interface WorkflowListRow {
-  workflow: WorkflowDefinition;
-  stepCount: number;
-  companyCount: number;
-}
-export interface WorkflowDefinitionGetResponse {
-  workflow: WorkflowDefinition | null;
-  steps: WorkflowStep[];
-  fields: WorkflowFieldDefinition[];
-  assignments: CompanyWorkflowAssignment[];
-}
+
+export type ComplianceCatalog = Record<ComplianceWorkflow, CatalogWorkflow>;
 
 export type { Database };

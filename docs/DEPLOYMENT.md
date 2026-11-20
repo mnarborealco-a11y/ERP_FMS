@@ -2,7 +2,7 @@
 
 ## Backend (Supabase)
 
-The Supabase project (`cziglwqqellxnpzavxks`, region ap-southeast-1) already has the full schema, RLS policies, RPC functions, the `create-user` Edge Function, and the daily `pg_cron` overdue-scan job deployed. To stand up a **new** environment from scratch (e.g. a separate staging project):
+The Supabase project (`ccvwcsemvepcsievnfgr`, region ap-south-1) already has the full schema, RLS policies, RPC functions, the `create-user` Edge Function, and the daily `pg_cron` overdue-scan job deployed. To stand up a **new** environment from scratch (e.g. a separate staging project):
 
 1. **Create a Supabase project.** Note its project ref, region, and Postgres version.
 2. **Apply the schema.** Every migration is idempotent-by-construction (fresh objects, `create or replace function`) and was applied via `mcp__supabase__apply_migration` — replay them in order against the new project (see `mcp__supabase__list_migrations` on the source project for the exact sequence: enums → sequences/profiles/trigger → holidays/tat_settings → matters/steps/cycles/transfers → punches/tasks/push-requests → score_ledger → RLS helpers/policies → TAT math functions → RPC functions → grants).

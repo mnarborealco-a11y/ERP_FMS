@@ -52,3 +52,7 @@ hs_err_pid*.log
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Reference exports of the old Google Sheets/Apps Script system (client data, phone numbers)
+/GSTR1/
+/Workflows/

@@ -7,8 +7,58 @@ import { callApi } from '@/lib/apiClient';
 import { supabase } from '@/lib/supabaseClient';
 import { isApiError } from '@/lib/auth';
 import { useEmployees, employeeName } from '@/lib/useEmployees';
-import { Badge, Button, Card, EmptyState, ErrorBanner, PageHeader, Textarea, formatDate, formatDateTime } from '@/components/ui';
-import type { AdminDashboard, IndependentTask, Matter, TaskPushRequest, TransferRequest } from '@/types/api';
+import { Avatar, Badge, Button, Card, EmptyState, ErrorBanner, PageHeader, SectionTitle, Textarea, formatDate, formatDateTime, useToast } from '@/components/ui';
+import { daysUntil, filingHref, relativeDays, useComplianceCatalog, useFilings } from '@/lib/compliance';
+import type { AdminDashboard, ComplianceFilingOverview, IndependentTask, Matter, TaskPushRequest, TransferRequest } from '@/types/api';
+
+function ComplianceApprovalItem({ filing, index, workflowName }: { filing: ComplianceFilingOverview; index: number; workflowName: string }) {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const [notes, setNotes] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const decide = useMutation({
+    mutationFn: (outcome: 'APPROVED' | 'REJECTED') =>
+      callApi('compliance_filing_advance', { p_filing_id: filing.id, p_step_key: 'APPROVAL', p_outcome: outcome, p_notes: notes.trim() || null }),
+    onSuccess: (_d, outcome) => {
+      queryClient.invalidateQueries({ queryKey: ['compliance'] });
+      toast(outcome === 'APPROVED' ? `${filing.client_name} approved` : 'Sent back for changes');
+    },
+    onError: (err) => setError(isApiError(err) ? err.message : 'Something went wrong.')
+  });
+  const daysLeft = daysUntil(filing.effective_due_at);
+  return (
+    <li style={{ ['--i' as string]: index }} className="rounded-xl border border-slate-200 p-3">
+      <div className="mb-2 flex flex-wrap items-center gap-3">
+        <Avatar name={filing.client_name} size={30} />
+        <div className="min-w-0 flex-1">
+          <Link href={filingHref(filing.id)} className="text-sm font-medium hover:underline">
+            {filing.client_name}
+          </Link>
+          <div className="text-xs text-slate-500">
+            {workflowName} · {filing.period_label} · prepared by {filing.assignee_name ?? '—'}
+          </div>
+        </div>
+        <Badge tone={daysLeft !== null && daysLeft < 0 ? 'red' : daysLeft !== null && daysLeft <= 3 ? 'amber' : 'slate'} icon="clock">
+          {relativeDays(daysLeft)}
+        </Badge>
+      </div>
+      <Textarea rows={1} placeholder="Notes (required if requesting changes)" value={notes} onChange={(e) => setNotes(e.target.value)} className="mb-2" />
+      {error && (
+        <div className="mb-2">
+          <ErrorBanner message={error} />
+        </div>
+      )}
+      <div className="flex gap-2">
+        <Button variant="success" icon="check" loading={decide.isPending && decide.variables === 'APPROVED'} disabled={decide.isPending} onClick={() => decide.mutate('APPROVED')}>
+          Approve
+        </Button>
+        <Button variant="danger" icon="refresh" disabled={decide.isPending || !notes.trim()} onClick={() => decide.mutate('REJECTED')}>
+          Request changes
+        </Button>
+      </div>
+    </li>
+  );
+}
 
 /**
  * Single "approvals inbox" tab: every request type that needs a
@@ -57,6 +107,9 @@ export default function ApprovalsPage() {
     }
   });
 
+  const { data: filings } = useFilings();
+  const { data: catalog } = useComplianceCatalog();
+
   const matterById = new Map((matters ?? []).map((m) => [m.matter_id, m]));
   const taskById = new Map((tasks ?? []).map((t) => [t.task_id, t]));
 
@@ -99,13 +152,22 @@ export default function ApprovalsPage() {
   const pendingPushes = pushRequests?.filter((p) => p.status === 'PENDING') ?? [];
   const decidedPushes = pushRequests?.filter((p) => p.status !== 'PENDING') ?? [];
 
-  const totalPending = pendingFounder.length + pendingTransfers.length + pendingPushes.length;
+  const pendingCompliance = (filings ?? []).filter((f) => f.status === 'IN_PROGRESS' && f.current_step === 'APPROVAL');
+  // Other admin-owned steps (e.g. GSTR1 "Sales data received") are completed on the filing page.
+  const adminSteps = (filings ?? [])
+    .map((f) => ({ f, step: catalog?.[f.workflow]?.steps.find((s) => s.key === f.current_step) }))
+    .filter((x) => x.f.status === 'IN_PROGRESS' && x.step?.actor === 'ADMIN' && x.step.kind !== 'APPROVAL');
+  const totalPending = pendingFounder.length + pendingTransfers.length + pendingPushes.length + pendingCompliance.length + adminSteps.length;
   const anyPending = totalPending > 0;
   const anyLoading = founderDecision.isPending || decideTransfer.isPending || decidePush.isPending;
 
   return (
     <div>
-      <PageHeader title="Approvals" subtitle={anyPending ? `${totalPending} item(s) need your decision.` : 'Everything is decided.'} />
+      <PageHeader
+        icon="approvals"
+        title="Approvals"
+        subtitle={anyPending ? `${totalPending} item${totalPending === 1 ? '' : 's'} need your decision.` : 'Everything is decided.'}
+      />
 
       {error && (
         <div className="mb-4">
@@ -114,6 +176,48 @@ export default function ApprovalsPage() {
       )}
 
       <div className="flex flex-col gap-6">
+        <Card>
+          <SectionTitle icon="shield" count={adminSteps.length}>
+            Compliance: waiting on you
+          </SectionTitle>
+          {adminSteps.length === 0 ? (
+            <EmptyState icon="check-circle" message="No filings waiting on an admin step." />
+          ) : (
+            <ul className="stagger flex flex-col gap-2">
+              {adminSteps.map(({ f, step }, i) => (
+                <li key={f.id} style={{ ['--i' as string]: i }}>
+                  <Link
+                    href={filingHref(f.id)}
+                    className="group flex items-center gap-3 rounded-xl border border-slate-200 px-3 py-2.5 transition-colors hover:border-slate-300 hover:bg-slate-50"
+                  >
+                    <Avatar name={f.client_name} size={30} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium text-ink">{f.client_name}</div>
+                      <div className="truncate text-xs text-slate-500">
+                        {catalog?.[f.workflow]?.name} · {f.period_label} · <span className="text-slate-700">{step?.label}</span>
+                      </div>
+                    </div>
+                    <span className="text-xs font-medium text-brand group-hover:underline">Open</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card>
+          <SectionTitle icon="approvals" count={pendingCompliance.length}>
+            Compliance approvals
+          </SectionTitle>
+          {pendingCompliance.length === 0 ? (
+            <EmptyState icon="check-circle" message="No filings waiting for approval." />
+          ) : (
+            <ul className="stagger flex flex-col gap-3">
+              {pendingCompliance.map((f, i) => (
+                <ComplianceApprovalItem key={f.id} filing={f} index={i} workflowName={catalog?.[f.workflow]?.name ?? f.workflow} />
+              ))}
+            </ul>
+          )}
+        </Card>
         <Card>
           <h2 className="mb-3 text-sm font-semibold text-slate-900">Founder Review — Drafts ({pendingFounder.length})</h2>
           {pendingFounder.length === 0 ? (

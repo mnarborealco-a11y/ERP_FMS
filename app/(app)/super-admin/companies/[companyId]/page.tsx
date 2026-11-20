@@ -6,8 +6,10 @@ import { callApi } from '@/lib/apiClient';
 import { supabase } from '@/lib/supabaseClient';
 import { isApiError } from '@/lib/auth';
 import { contrastTextColor } from '@/lib/contrastColor';
-import { Badge, Button, Card, ErrorBanner, Field, Input, LoadingState, PageHeader, Select } from '@/components/ui';
-import type { Company, TatMode, WorkflowListRow } from '@/types/api';
+import { Badge, Button, Card, ErrorBanner, Field, Input, LoadingState, PageHeader, useToast } from '@/components/ui';
+import { Icon } from '@/components/icons';
+import { MODULES, useComplianceCatalog } from '@/lib/compliance';
+import type { Company, ComplianceWorkflow } from '@/types/api';
 
 interface CompanyListRow {
   id: string;
@@ -240,103 +242,65 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ compan
           </form>
         </Card>
 
-        <WorkflowsCard companyId={companyId} />
+        <ComplianceModulesCard companyId={companyId} />
       </div>
     </div>
   );
 }
 
-interface CompanyWorkflowAssignmentRow {
-  id: string;
-  company_id: string;
-  workflow_id: string;
-  tat_mode: TatMode;
-  is_active: boolean;
-}
-
-function WorkflowsCard({ companyId }: { companyId: string }) {
+function ComplianceModulesCard({ companyId }: { companyId: string }) {
   const queryClient = useQueryClient();
-
-  const { data: allWorkflows } = useQuery({
-    queryKey: ['super-admin', 'workflows'],
-    queryFn: () => callApi<WorkflowListRow[]>('super_admin_list_workflows')
+  const toast = useToast();
+  const { data: catalog } = useComplianceCatalog();
+  const { data: enabled } = useQuery({
+    queryKey: ['super-admin', 'compliance-modules', companyId],
+    queryFn: () => callApi<ComplianceWorkflow[]>('super_admin_get_compliance_modules', { p_company_id: companyId })
   });
-
-  const { data: assignments } = useQuery({
-    queryKey: ['super-admin', 'company-workflow-assignments', companyId],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('company_workflow_assignments').select('*').eq('company_id', companyId);
-      if (error) throw error;
-      return data as CompanyWorkflowAssignmentRow[];
-    }
-  });
-
   const [error, setError] = useState<string | null>(null);
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['super-admin', 'company-workflow-assignments', companyId] });
 
-  const assign = useMutation({
-    mutationFn: (payload: { workflowId: string; tatMode: TatMode }) =>
-      callApi('company_workflow_assign', { p_company_id: companyId, p_workflow_id: payload.workflowId, p_tat_mode: payload.tatMode }),
-    onSuccess: () => {
+  const save = useMutation({
+    mutationFn: (next: ComplianceWorkflow[]) => callApi<ComplianceWorkflow[]>('super_admin_set_compliance_modules', { p_company_id: companyId, p_workflows: next }),
+    onSuccess: (data) => {
       setError(null);
-      invalidate();
+      queryClient.setQueryData(['super-admin', 'compliance-modules', companyId], data);
+      toast('Modules updated');
     },
     onError: (err) => setError(isApiError(err) ? err.message : 'Something went wrong.')
   });
 
-  const unassign = useMutation({
-    mutationFn: (workflowId: string) => callApi('company_workflow_unassign', { p_company_id: companyId, p_workflow_id: workflowId }),
-    onSuccess: () => {
-      setError(null);
-      invalidate();
-    },
-    onError: (err) => setError(isApiError(err) ? err.message : 'Something went wrong.')
-  });
+  const toggle = (w: ComplianceWorkflow) => {
+    const cur = enabled ?? [];
+    save.mutate(cur.includes(w) ? cur.filter((x) => x !== w) : [...cur, w]);
+  };
 
   return (
     <Card>
-      <h2 className="mb-3 text-sm font-semibold text-slate-900">Workflows</h2>
+      <h2 className="mb-1 text-sm font-semibold text-slate-900">Compliance modules</h2>
+      <p className="mb-3 text-xs text-slate-500">Turn on the filings this company handles. Their admin then sets up each client under Compliance Settings.</p>
       {error && (
         <div className="mb-3">
           <ErrorBanner message={error} />
         </div>
       )}
-      {!allWorkflows ? (
-        <LoadingState />
-      ) : allWorkflows.length === 0 ? (
-        <p className="text-sm text-slate-500">No workflows have been authored yet.</p>
+      {!enabled || !catalog ? (
+        <LoadingState inline />
       ) : (
         <ul className="flex flex-col gap-2">
-          {allWorkflows.map(({ workflow }) => {
-            const assignment = assignments?.find((a) => a.workflow_id === workflow.id && a.is_active);
+          {MODULES.map((m) => {
+            const on = enabled.includes(m.workflow);
             return (
-              <li key={workflow.id} className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm">
-                <span className="font-medium">{workflow.name}</span>
-                {assignment ? (
-                  <>
-                    <Badge tone="green">Assigned</Badge>
-                    <Select
-                      className="w-auto"
-                      value={assignment.tat_mode}
-                      onChange={(e) => assign.mutate({ workflowId: workflow.id, tatMode: e.target.value as TatMode })}
-                    >
-                      <option value="DEFAULT">TAT: step defaults</option>
-                      <option value="PER_INSTANCE">TAT: set per instance</option>
-                    </Select>
-                    <Button variant="danger" className="ml-auto" disabled={unassign.isPending} onClick={() => unassign.mutate(workflow.id)}>
-                      Unassign
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    variant="secondary"
-                    className="ml-auto"
-                    disabled={assign.isPending}
-                    onClick={() => assign.mutate({ workflowId: workflow.id, tatMode: 'DEFAULT' })}
-                  >
-                    Assign
-                  </Button>
-                )}
+              <li key={m.workflow} className="flex items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm">
+                <div className={`flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br ${m.accent} text-white`}>
+                  <Icon name={m.icon} size={15} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium text-ink">{catalog[m.workflow]?.name}</div>
+                  <div className="truncate text-xs text-slate-500">{catalog[m.workflow]?.cadence}</div>
+                </div>
+                {on && <Badge tone="green">On</Badge>}
+                <Button variant={on ? 'ghost' : 'secondary'} disabled={save.isPending} onClick={() => toggle(m.workflow)}>
+                  {on ? 'Turn off' : 'Turn on'}
+                </Button>
               </li>
             );
           })}
