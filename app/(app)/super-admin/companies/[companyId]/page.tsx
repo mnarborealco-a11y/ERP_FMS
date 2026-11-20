@@ -18,6 +18,7 @@ interface CompanyListRow {
   status: Company['status'];
   maxUsers: number;
   activeUserCount: number;
+  clientCount?: number;
   worksSaturday: boolean;
   worksSunday: boolean;
   logoUrl: string | null;
@@ -138,7 +139,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ compan
     <div>
       <PageHeader
         title={company.name}
-        subtitle={`${company.activeUserCount} / ${company.maxUsers} seats used`}
+        subtitle={`${company.activeUserCount} / ${company.maxUsers} staff seats used${company.clientCount ? ` · ${company.clientCount} clients (don't use seats)` : ''}`}
         actions={
           <>
             <Badge tone={company.status === 'ACTIVE' ? 'green' : 'red'}>{company.status}</Badge>

@@ -15,6 +15,7 @@ interface CompanyListRow {
   status: Company['status'];
   maxUsers: number;
   activeUserCount: number;
+  clientCount?: number;
   worksSaturday: boolean;
   worksSunday: boolean;
   logoUrl: string | null;
@@ -111,7 +112,7 @@ export default function SuperAdminCompaniesPage() {
                 <th className="px-4 py-2">Company</th>
                 <th className="px-4 py-2">Status</th>
                 <th className="px-4 py-2">Seats</th>
-                <th className="px-4 py-2">Weekend</th>
+                <th className="px-4 py-2">Works on</th>
                 <th className="px-4 py-2">Created</th>
               </tr>
             </thead>
@@ -128,6 +129,7 @@ export default function SuperAdminCompaniesPage() {
                   </td>
                   <td className="px-4 py-2">
                     {c.activeUserCount} / {c.maxUsers}
+                    {!!c.clientCount && <span className="ml-2 text-xs text-slate-400">+ {c.clientCount} clients (not seats)</span>}
                   </td>
                   <td className="px-4 py-2 text-slate-500">
                     {c.worksSaturday ? 'Sat ' : ''}
