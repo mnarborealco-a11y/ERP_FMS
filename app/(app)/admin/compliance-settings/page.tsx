@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { useClients } from '@/lib/useClients';
 import { useEmployees } from '@/lib/useEmployees';
 import { MODULES, moduleByWorkflow, useComplianceCatalog, useComplianceModules } from '@/lib/compliance';
-import { Avatar, Badge, Button, Card, EmptyState, ErrorBanner, Input, LoadingState, PageHeader, SectionTitle, Select, useToast } from '@/components/ui';
+import { Avatar, Badge, Button, Card, EmptyState, ErrorBanner, Input, LoadingState, PageHeader, SectionTitle, Select, Switch, useToast } from '@/components/ui';
 import { Icon } from '@/components/icons';
 import type {
   ComplianceCatalog,
@@ -341,22 +341,5 @@ function ClientEditor({
         </Button>
       </div>
     </div>
-  );
-}
-
-function Switch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      onClick={(e) => {
-        e.preventDefault();
-        onChange(!checked);
-      }}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ${checked ? 'bg-brand' : 'bg-slate-300'}`}
-    >
-      <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-200 ${checked ? 'translate-x-4' : 'translate-x-0.5'}`} />
-    </button>
   );
 }
