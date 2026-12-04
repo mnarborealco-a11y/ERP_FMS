@@ -59,7 +59,13 @@ export interface ScoreDetail {
   items: ScoreItem[];
 }
 
+/** Scores are stored as positive penalty counts but shown negative: each late working day costs a point. */
+export function fmtScore(points: number): string {
+  return points ? `-${points}` : '0';
+}
+
 export const SCORE_WINDOWS = [
+  { value: 7, label: '1 week' },
   { value: 14, label: '2 weeks' },
   { value: 30, label: '30 days' },
   { value: 90, label: '90 days' },

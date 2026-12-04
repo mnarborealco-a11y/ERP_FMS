@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { callApi } from '@/lib/apiClient';
 import { isApiError } from '@/lib/auth';
 import { useComplianceCatalog } from '@/lib/compliance';
-import { SCORE_WINDOWS, ScorePerson, onTimeRate, trend, useScoreOverview } from '@/lib/scoring';
+import { SCORE_WINDOWS, ScorePerson, fmtScore, onTimeRate, trend, useScoreOverview } from '@/lib/scoring';
 import { OnTimeRing, SourceBar, Sparkline, TrendChip, WindowPicker, useScoreWindow } from '@/components/scoring';
 import { Avatar, Button, EmptyState, ErrorBanner, Input, LoadingState, PageHeader, SectionTitle, StatCard, Tabs, useToast } from '@/components/ui';
 import { Icon } from '@/components/icons';
@@ -28,7 +28,7 @@ export default function ScoreboardPage() {
   const recompute = useMutation({
     mutationFn: () => callApi<{ added: number }>('scoring_recompute_overdue_now'),
     onSuccess: (res) => {
-      toast(`Scan complete: ${res.added} new point${res.added === 1 ? '' : 's'}`);
+      toast(`Scan complete: ${res.added ? fmtScore(res.added) : 'no change'} to scores`);
       queryClient.invalidateQueries({ queryKey: ['scoring'] });
     },
     onError: (err) => toast(isApiError(err) ? err.message : 'Something went wrong.', 'error')
@@ -70,7 +70,7 @@ export default function ScoreboardPage() {
         icon="trophy"
         eyebrow="Performance"
         title="Scoreboard"
-        subtitle="Penalty points, so lower is better: +1 for every working day a step runs past its target (client delays don't count), +1 per resubmission to the founder."
+        subtitle="Everyone starts at 0. Each working day a step runs past its target costs 1 point (days waiting on the client don't count), and so does each resubmission to the founder. Closer to 0 is better."
         actions={
           <Button variant="secondary" icon="refresh" loading={recompute.isPending} onClick={() => recompute.mutate()}>
             Recompute now
@@ -101,7 +101,7 @@ export default function ScoreboardPage() {
       ) : (
         <>
           <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatCard label={`${isClient ? 'Client' : 'Team'} points · ${windowLabel}`} value={team.period} icon="trophy" tone={team.period ? 'red' : 'green'} hint={`${team.previous} in the window before`} />
+            <StatCard label={`${isClient ? 'Client' : 'Team'} score · ${windowLabel}`} value={-team.period} icon="trophy" tone={team.period ? 'red' : 'green'} hint={`${fmtScore(team.previous)} in the window before`} />
             {isClient ? (
               <StatCard label="Clients with late data" value={people.filter((p) => p.period > 0).length} icon="hourglass" tone="amber" hint={`of ${people.length} clients`} />
             ) : (
@@ -114,7 +114,7 @@ export default function ScoreboardPage() {
               />
             )}
             <StatCard label={isClient ? 'Clean record' : 'Steps late right now'} value={isClient ? team.clean : team.lateNow} icon={isClient ? 'sparkles' : 'alert'} tone={isClient ? 'green' : team.lateNow ? 'amber' : 'green'} hint={isClient ? `no late data in ${windowLabel}` : 'across all open filings'} />
-            <StatCard label="Zero points this window" value={team.clean} icon="sparkles" tone="green" hint={`of ${people.length} ${isClient ? 'clients' : 'people'}`} />
+            <StatCard label="Clean score (0) this window" value={team.clean} icon="sparkles" tone="green" hint={`of ${people.length} ${isClient ? 'clients' : 'people'}`} />
           </div>
 
           {improved.length > 0 && !isClient && (
@@ -128,7 +128,7 @@ export default function ScoreboardPage() {
                     <Avatar name={p.name} size={22} />
                     {p.name}
                     <span className="text-xs font-medium text-emerald-600">
-                      {p.previous} → {p.period}
+                      {fmtScore(p.previous)} → {fmtScore(p.period)}
                     </span>
                   </Link>
                 ))}
@@ -160,9 +160,9 @@ export default function ScoreboardPage() {
             <span>#</span>
             <span>{isClient ? 'Client' : 'Person'}</span>
             <span>Last 12 weeks</span>
-            <span>Where points came from</span>
+            <span>Where the score was lost</span>
             <span className="text-center">{isClient ? '' : 'On time'}</span>
-            <span className="text-right">Points · {windowLabel}</span>
+            <span className="text-right">Score · {windowLabel}</span>
           </div>
           <ul key={role + win.days + sort} className="stagger flex flex-col gap-2">
             {ranked.map((p, i) => (
@@ -188,7 +188,7 @@ function PersonRow({ p, rank, catalog, isClient, index }: { p: ScorePerson; rank
           <div className="min-w-0">
             <div className="truncate text-sm font-medium text-ink">{p.name}</div>
             <div className="flex items-center gap-2 text-[11px] text-slate-400">
-              <span>{p.total} all time</span>
+              <span>{fmtScore(p.total)} all time</span>
               {p.lateNow > 0 && (
                 <span className="inline-flex items-center gap-0.5 font-medium text-amber-600">
                   <Icon name="alert" size={11} /> {p.lateNow} late now
@@ -205,7 +205,7 @@ function PersonRow({ p, rank, catalog, isClient, index }: { p: ScorePerson; rank
         </div>
         <div className="hidden justify-center md:flex">{!isClient && <OnTimeRing done={p.doneWithTarget} onTime={p.onTime} size={36} />}</div>
         <div className="text-right">
-          <div className={`text-lg font-semibold tabular-nums ${p.period === 0 ? 'text-emerald-600' : 'text-ink'}`}>{p.period}</div>
+          <div className={`text-lg font-semibold tabular-nums ${p.period === 0 ? 'text-emerald-600' : 'text-red-600'}`}>{fmtScore(p.period)}</div>
           <TrendChip period={p.period} previous={p.previous} />
         </div>
       </Link>

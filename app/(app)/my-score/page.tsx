@@ -13,7 +13,7 @@ export default function MyScorePage() {
         icon="trophy"
         eyebrow="Performance"
         title="My score"
-        subtitle="Penalty points: lower is better. You get +1 for each working day a step runs past its target. Days spent waiting on the client don't count against you."
+        subtitle="Your score starts at 0. You lose 1 point for each working day a step runs past its target. Days spent waiting on the client don't count against you. Closer to 0 is better."
         actions={<WindowPicker value={win.key} onChange={win.set} />}
       />
       <ScoreDetailView personId={null} windowDays={win.days} windowLabel={windowLabel} />

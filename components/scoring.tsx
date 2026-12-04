@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useComplianceCatalog, filingHref } from '@/lib/compliance';
-import { SCORE_WINDOWS, SOURCE_COLORS, ScoreDetail, fyDays, onTimeRate, sourceLabel, trend, useScorePerson } from '@/lib/scoring';
+import { SCORE_WINDOWS, SOURCE_COLORS, ScoreDetail, fmtScore, fyDays, onTimeRate, sourceLabel, trend, useScorePerson } from '@/lib/scoring';
 import { EmptyState, ErrorBanner, LoadingState, SectionTitle, StatCard, formatDate } from './ui';
 import { Icon } from './icons';
 import type { ComplianceCatalog } from '@/types/api';
@@ -13,13 +13,14 @@ import type { ComplianceCatalog } from '@/types/api';
 export function Sparkline({ values, width = 96, height = 28 }: { values: number[]; width?: number; height?: number }) {
   const max = Math.max(1, ...values);
   const step = values.length > 1 ? width / (values.length - 1) : width;
-  const pts = values.map((v, i) => [i * step, height - 2 - (v / max) * (height - 4)] as const);
+  // Points lost pull the line down, like the score itself.
+  const pts = values.map((v, i) => [i * step, 2 + (v / max) * (height - 4)] as const);
   const line = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
   const last = values[values.length - 1] ?? 0;
   const color = last === 0 ? '#10b981' : last >= max * 0.66 ? '#ef4444' : '#f59e0b';
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden className="overflow-visible">
-      <polygon points={`0,${height} ${line} ${width},${height}`} fill={color} opacity={0.12} />
+      <polygon points={`0,0 ${line} ${width},0`} fill={color} opacity={0.12} />
       <polyline points={line} fill="none" stroke={color} strokeWidth={1.75} strokeLinejoin="round" strokeLinecap="round" />
       {pts.length > 0 && <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r={2.5} fill={color} />}
     </svg>
@@ -67,9 +68,9 @@ export function TrendChip({ period, previous }: { period: number; previous: numb
   return (
     <span
       className={`inline-flex items-center gap-0.5 text-[11px] font-medium whitespace-nowrap ${t.direction === 'better' ? 'text-emerald-600' : 'text-red-600'}`}
-      title={`${t.direction === 'better' ? 'Fewer' : 'More'} points than the previous window`}
+      title={`${t.direction === 'better' ? 'Better' : 'Worse'} score than the previous window`}
     >
-      <Icon name="chevron-down" size={12} className={t.direction === 'worse' ? 'rotate-180' : ''} />
+      <Icon name="chevron-down" size={12} className={t.direction === 'better' ? 'rotate-180' : ''} />
       {t.pct}%
     </span>
   );
@@ -88,7 +89,7 @@ export function SourceBar({
     .filter(([, v]) => v > 0)
     .sort((a, b) => b[1] - a[1]);
   const total = entries.reduce((s, [, v]) => s + v, 0);
-  if (!total) return <div className="h-1.5 w-full rounded-full bg-emerald-100" title="No penalty points in this window" />;
+  if (!total) return <div className="h-1.5 w-full rounded-full bg-emerald-100" title="Score 0 in this window" />;
   return (
     <div>
       <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -99,7 +100,7 @@ export function SourceBar({
               width: `${(v / total) * 100}%`,
               backgroundColor: SOURCE_COLORS[k] ?? SOURCE_COLORS.OTHER
             }}
-            title={`${sourceLabel(k, catalog)}: ${v}`}
+            title={`${sourceLabel(k, catalog)}: ${fmtScore(v)}`}
           />
         ))}
       </div>
@@ -114,7 +115,7 @@ export function SourceBar({
                 }}
               />
               <span className="flex-1 text-slate-600">{sourceLabel(k, catalog)}</span>
-              <span className="font-semibold text-ink tabular-nums">{v}</span>
+              <span className="font-semibold text-red-600 tabular-nums">{fmtScore(v)}</span>
               <span className="w-10 text-right text-xs text-slate-400 tabular-nums">{Math.round((v / total) * 100)}%</span>
             </div>
           ))}
@@ -138,13 +139,13 @@ export function WeeklyBars({ values, weekStart }: { values: number[]; weekStart:
         const current = i === values.length - 1;
         return (
           <div key={i} className="group flex h-full flex-1 flex-col items-center justify-end gap-1">
-            <span className={`text-[10px] tabular-nums ${v ? 'text-slate-600' : 'text-transparent'} group-hover:text-slate-900`}>{v}</span>
+            <span className={`text-[10px] tabular-nums ${v ? 'text-slate-600' : 'text-transparent'} group-hover:text-slate-900`}>{fmtScore(v)}</span>
             <div
               className={`w-full rounded-t-md transition-all duration-500 ${v === 0 ? 'bg-emerald-200' : current ? 'bg-brand' : 'bg-brand/45 group-hover:bg-brand/70'}`}
               style={{
                 height: `${v === 0 ? 3 : Math.max(6, (v / max) * 100)}%`
               }}
-              title={`Week of ${label}: ${v} point${v === 1 ? '' : 's'}`}
+              title={`Week of ${label}: ${fmtScore(v)}`}
             />
             <span
               className={`text-[9px] whitespace-nowrap ${current ? 'font-semibold text-brand-dark' : 'text-slate-400'} ${i % 2 && !current ? 'hidden sm:block' : ''}`}
@@ -208,14 +209,14 @@ function ScoreDetailBody({ d, catalog, windowLabel }: { d: ScoreDetail; catalog:
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
-          label={`Points · ${windowLabel}`}
-          value={d.period}
+          label={`Score · ${windowLabel}`}
+          value={-d.period}
           icon="trophy"
           tone={d.period ? 'red' : 'green'}
-          hint={`${d.previous} in the window before`}
+          hint={`${fmtScore(d.previous)} in the window before`}
         />
         {isClient ? (
-          <StatCard label="Points · all time" value={d.total} icon="layers" tone="slate" />
+          <StatCard label="Score · all time" value={-d.total} icon="layers" tone="slate" />
         ) : (
           <StatCard
             label="Steps on time"
@@ -231,24 +232,24 @@ function ScoreDetailBody({ d, catalog, windowLabel }: { d: ScoreDetail; catalog:
           icon="alert"
           tone={d.lateNow.length ? 'amber' : 'green'}
         />
-        <StatCard label="Points · all time" value={d.total} icon="layers" tone="slate" hint="Penalty points: lower is better" />
+        <StatCard label="Score · all time" value={-d.total} icon="layers" tone="slate" hint="Closer to 0 is better" />
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="rounded-xl border border-slate-200/70 bg-white p-5">
           <div className="mb-3 flex items-baseline justify-between gap-2">
-            <div className="text-sm font-semibold text-ink">Points per week</div>
+            <div className="text-sm font-semibold text-ink">Score lost per week</div>
             <TrendChip period={d.period} previous={d.previous} />
           </div>
           <WeeklyBars values={d.weekly} weekStart={d.weekStart} />
         </div>
         <div className="rounded-xl border border-slate-200/70 bg-white p-5">
-          <div className="mb-3 text-sm font-semibold text-ink">Where the points came from · {windowLabel}</div>
+          <div className="mb-3 text-sm font-semibold text-ink">Where the score was lost · {windowLabel}</div>
           {Object.keys(d.bySource).length ? (
             <SourceBar bySource={d.bySource} catalog={catalog} showLegend />
           ) : (
             <div className="flex items-center gap-2 text-sm text-emerald-700">
-              <Icon name="sparkles" size={16} /> A clean window: no penalty points.
+              <Icon name="sparkles" size={16} /> A clean window: score 0.
             </div>
           )}
         </div>
@@ -310,7 +311,7 @@ function ScoreDetailBody({ d, catalog, windowLabel }: { d: ScoreDetail; catalog:
           Point history
         </SectionTitle>
         {items.length === 0 ? (
-          <EmptyState icon="check-circle" message="No penalty points yet." />
+          <EmptyState icon="check-circle" message="Clean record: score 0." />
         ) : (
           <ul className="flex flex-col gap-1.5">
             {items.slice(0, shown).map((i) => {
@@ -322,7 +323,7 @@ function ScoreDetailBody({ d, catalog, windowLabel }: { d: ScoreDetail; catalog:
                       backgroundColor: SOURCE_COLORS[i.source] ?? SOURCE_COLORS.OTHER
                     }}
                   >
-                    +{i.points}
+                    -{i.points}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm text-ink">{i.description ?? i.refId}</div>

@@ -18,7 +18,7 @@ export default function PersonScorePage({ params }: { params: Promise<{ employee
         icon={data?.role === 'CLIENT' ? 'building' : 'user'}
         eyebrow={data ? (data.role === 'CLIENT' ? 'Client score' : data.status === 'ACTIVE' ? 'Employee score' : 'Employee score · deactivated') : 'Score'}
         title={data?.name ?? 'Score'}
-        subtitle="Penalty points: lower is better. Each point is one working day an item ran past its target."
+        subtitle="Starts at 0. Each working day an item runs past its target costs 1 point. Closer to 0 is better."
         actions={
           <Link href="/admin/scoreboard">
             <Button variant="secondary" icon="arrow-right">
