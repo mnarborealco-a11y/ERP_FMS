@@ -191,6 +191,8 @@ export interface CatalogStep {
   planHours?: number;
   planAfterStep?: string;
   planNoCap?: boolean;
+  /** FULL_DAYS: data arriving after the deadline still gets the full working days (client's delay). */
+  planLateData?: 'FULL_DAYS';
   planCapDay?: number;
   planCutoffDays?: number;
 }

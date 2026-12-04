@@ -228,7 +228,9 @@ export function planHint(s: CatalogStep, steps: CatalogStep[] = []): string | nu
   const days = (n: number) => `${n} working day${n === 1 ? '' : 's'}`;
   switch (s.plan) {
     case 'DATA_PLUS_2_WORKING_DAYS':
-      return `${days(s.planDays ?? 2)} after ${s.planAfterStep ? `${dataWord} / the previous step` : dataWord}`;
+      return `${days(s.planDays ?? 2)} after ${s.planAfterStep ? `${dataWord} / the previous step` : dataWord}${
+        s.planNoCap ? '' : s.planLateData === 'FULL_DAYS' ? ', but no later than the filing deadline (full 2 days if data comes after it)' : ', but no later than the filing deadline'
+      }`;
     case 'AFTER_PREV_DAYS':
       return `${days(s.planDays ?? 2)} after the previous step`;
     case 'AFTER_PREV_HOURS': {
