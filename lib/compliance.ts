@@ -134,7 +134,7 @@ export type FilingState =
 export const STATE_META: Record<FilingState, { label: string; tone: BadgeTone; icon: IconName; rank: number }> = {
   OVERDUE: { label: 'Overdue', tone: 'red', icon: 'alert', rank: 0 },
   WAITING_CLIENT: {
-    label: 'Waiting on client',
+    label: 'Waiting for client data',
     tone: 'amber',
     icon: 'hourglass',
     rank: 1
@@ -303,9 +303,14 @@ export function assessFiling(f: ComplianceFilingOverview, catalog: ComplianceCat
     const late = filingDeadlineApplies && f.effective_due_at && f.completed_at && new Date(f.completed_at) > new Date(f.effective_due_at);
     state = late ? 'DONE_LATE' : 'DONE_ON_TIME';
     detail = `Completed ${new Date(f.completed_at ?? f.updated_at ?? f.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}`;
-  } else if (currentStep?.dataMarker && f.data_due_at && !f.data_received_at && new Date(f.data_due_at).getTime() < now) {
+  } else if (currentStep?.dataMarker && currentStep.actor === 'ADMIN' && !f.data_received_at) {
+    // The admin-only "data received?" step: it's held up by the client, and an admin ticks it once the data arrives.
+    // Comes before Overdue: the employee's deadline moves out with the client's delay.
     state = 'WAITING_CLIENT';
-    detail = `Client is ${clientLateDays} working day${clientLateDays === 1 ? '' : 's'} late with data. Deadline shifts with it.`;
+    detail =
+      clientLateDays > 0
+        ? `Client is ${clientLateDays} working day${clientLateDays === 1 ? '' : 's'} late with data. An admin marks it received; the deadline shifts with it.`
+        : 'Waiting for the client’s data. An admin marks it received.';
   } else if (daysLeft !== null && daysLeft < 0) {
     state = 'OVERDUE';
     detail = `${deadlineLabel} ${relativeDays(daysLeft).toLowerCase()}`;
@@ -373,17 +378,19 @@ export function buildInsights(filings: ComplianceFilingOverview[], catalog: Comp
     out.push({
       tone: 'amber',
       icon: 'hourglass',
-      text: `${waiting.length} client${waiting.length === 1 ? ' hasn’t' : 's haven’t'} sent data on time. ${w.f.client_name} is ${w.a.clientLateDays} working days late, and it's counting against them, not your team.`,
+      text: w.a.clientLateDays > 0
+        ? `${waiting.length} filing${waiting.length === 1 ? ' is' : 's are'} waiting for client data. ${w.f.client_name} is ${w.a.clientLateDays} working days late, and it counts against them, not your team.`
+        : `${waiting.length} filing${waiting.length === 1 ? ' is' : 's are'} waiting for client data. An admin marks each one received from Approvals.`,
       href: link(w.f)
     });
   }
 
-  const approvals = active.filter((x) => x.a.currentStep?.actor === 'ADMIN');
+  const approvals = active.filter((x) => x.a.currentStep?.actor === 'ADMIN' && !x.a.currentStep.dataMarker);
   if (approvals.length && opts.isAdmin) {
     out.push({
       tone: 'purple',
       icon: 'approvals',
-      text: `${approvals.length} filing${approvals.length === 1 ? ' is' : 's are'} waiting on an admin step (e.g. confirming client data).`,
+      text: `${approvals.length} filing${approvals.length === 1 ? ' is' : 's are'} waiting on an admin step (e.g. a rectification check).`,
       href: '/admin/approvals'
     });
   }

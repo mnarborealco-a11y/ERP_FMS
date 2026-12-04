@@ -47,7 +47,7 @@ export default function ComplianceOverviewPage() {
         <StatCard label="Open filings" value={active.length} icon="layers" tone="brand" onClick={() => setFocus('ALL')} active={focus === 'ALL'} />
         <StatCard label="Overdue" value={count('OVERDUE')} icon="alert" tone="red" onClick={() => toggle('OVERDUE')} active={focus === 'OVERDUE'} />
         <StatCard label="Due in 7 days" value={dueSoon.length} icon="clock" tone="amber" onClick={() => toggle('DUE_SOON')} active={focus === 'DUE_SOON'} />
-        <StatCard label="Waiting on client" value={count('WAITING_CLIENT')} icon="hourglass" tone="amber" onClick={() => toggle('WAITING_CLIENT')} active={focus === 'WAITING_CLIENT'} />
+        <StatCard label="Waiting for client data" value={count('WAITING_CLIENT')} icon="hourglass" tone="amber" onClick={() => toggle('WAITING_CLIENT')} active={focus === 'WAITING_CLIENT'} />
         <StatCard label="Waiting on admin" value={count('NEEDS_APPROVAL')} icon="approvals" tone="purple" onClick={() => toggle('NEEDS_APPROVAL')} active={focus === 'NEEDS_APPROVAL'} />
       </div>
 

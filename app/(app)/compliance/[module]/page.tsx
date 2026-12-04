@@ -83,7 +83,7 @@ function ModuleView({ workflow }: { workflow: ComplianceWorkflow }) {
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard label="Open" value={active.length} icon="layers" />
         <StatCard label="Overdue" value={active.filter((x) => x.a.state === 'OVERDUE').length} icon="alert" tone="red" />
-        <StatCard label="Waiting on client" value={active.filter((x) => x.a.state === 'WAITING_CLIENT').length} icon="hourglass" tone="amber" />
+        <StatCard label="Waiting for client data" value={active.filter((x) => x.a.state === 'WAITING_CLIENT').length} icon="hourglass" tone="amber" />
         <StatCard label="Completed on time" value={onTime} icon="check-circle" tone="green" hint={completed.length ? `${completed.length} completed in total` : undefined} />
       </div>
 

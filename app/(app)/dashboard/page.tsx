@@ -139,7 +139,7 @@ function AdminDashboardView() {
           <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
             <StatCard label="Open filings" value={s.active.length} icon="layers" />
             <StatCard label="Overdue" value={s.count('OVERDUE')} icon="alert" tone="red" />
-            <StatCard label="Waiting on clients" value={s.count('WAITING_CLIENT')} icon="hourglass" tone="amber" />
+            <StatCard label="Waiting for client data" value={s.count('WAITING_CLIENT')} icon="hourglass" tone="amber" />
             <StatCard label="Waiting on you" value={s.count('NEEDS_APPROVAL') + legacyPending} icon="approvals" tone="purple" />
           </div>
 
@@ -238,7 +238,7 @@ function EmployeeDashboardView() {
             <StatCard label="Your turn" value={myTurn.length} icon="user" />
             <StatCard label="Overdue" value={s.count('OVERDUE')} icon="alert" tone="red" />
             <StatCard label="Due in 7 days" value={dueWeek} icon="clock" tone="amber" />
-            <StatCard label="Waiting on clients" value={s.count('WAITING_CLIENT')} icon="hourglass" tone="slate" hint="Doesn’t count against you" />
+            <StatCard label="Waiting for client data" value={s.count('WAITING_CLIENT')} icon="hourglass" tone="slate" hint="Doesn’t count against you" />
           </div>
           <div className="mb-6 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div>
