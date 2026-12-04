@@ -8,7 +8,7 @@ import { isApiError, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabaseClient';
 import { useEmployees } from '@/lib/useEmployees';
 import { applicableSteps, assessFiling, moduleByWorkflow, relativeDays, stepInPeriod, useComplianceCatalog, useFilingSteps, variantOption } from '@/lib/compliance';
-import { Avatar, Badge, Button, Card, ErrorBanner, Field, Input, LoadingState, ProgressBar, SectionTitle, Select, Textarea, formatDate, formatDateTime, useToast } from '@/components/ui';
+import { Avatar, Badge, Button, Card, ErrorBanner, Field, Input, LoadingState, Modal, ProgressBar, SectionTitle, Select, Textarea, formatDate, formatDateTime, useToast } from '@/components/ui';
 import { StateBadge } from '@/components/compliance';
 import { Icon } from '@/components/icons';
 import type { CatalogStep, ComplianceFilingOverview, ComplianceFilingStep } from '@/types/api';
@@ -99,7 +99,9 @@ export default function FilingDetailPage({ params }: { params: Promise<{ filingI
             />
           )}
           <Card>
-            <SectionTitle icon="layers">Steps</SectionTitle>
+            <SectionTitle icon="layers" action={isAdmin && filing.status !== 'CANCELLED' && <UndoStep filing={filing} rows={stepRows ?? []} steps={def.steps} />}>
+              Steps
+            </SectionTitle>
             <Timeline allSteps={def.steps} filing={filing} rows={stepRows ?? []} who={who} />
           </Card>
           <Card>
@@ -434,9 +436,9 @@ function Activity({ rows, def, who }: { rows: ComplianceFilingStep[]; def: Catal
       {done.map((r) => (
         <li key={r.id} className="flex gap-3 text-sm">
           <Icon
-            name={r.outcome === 'REJECTED' ? 'refresh' : r.outcome === 'CANCELLED' ? 'x' : 'check-circle'}
+            name={r.outcome === 'REJECTED' || r.outcome === 'UNDONE' ? 'refresh' : r.outcome === 'CANCELLED' ? 'x' : 'check-circle'}
             size={16}
-            className={`mt-0.5 shrink-0 ${r.outcome === 'REJECTED' || r.outcome === 'CANCELLED' ? 'text-red-500' : 'text-emerald-500'}`}
+            className={`mt-0.5 shrink-0 ${r.outcome === 'REJECTED' || r.outcome === 'CANCELLED' ? 'text-red-500' : r.outcome === 'UNDONE' ? 'text-amber-500' : 'text-emerald-500'}`}
           />
           <div className="min-w-0">
             <div className="text-slate-700">
@@ -445,6 +447,11 @@ function Activity({ rows, def, who }: { rows: ComplianceFilingStep[]; def: Catal
                   <span className="font-medium text-ink">{who(r.completed_by)}</span>{' '}
                   {r.outcome === 'REJECTED' ? 'requested changes on' : r.outcome === 'APPROVED' ? 'approved' : r.outcome === 'CANCELLED' ? 'cancelled at' : 'completed'}{' '}
                   {label(r.step_key)}
+                  {r.outcome === 'UNDONE' && (
+                    <span className="ml-1.5">
+                      <Badge tone="amber">Undone</Badge>
+                    </span>
+                  )}
                 </>
               ) : (
                 <>
@@ -599,5 +606,65 @@ function PeopleCard({ filing, isAdmin }: { filing: ComplianceFilingOverview; isA
         </div>
       )}
     </Card>
+  );
+}
+
+/** Admin-only: reopen the most recently completed step (and the filing, if it was completed). */
+function UndoStep({ filing, rows, steps }: { filing: ComplianceFilingOverview; rows: ComplianceFilingStep[]; steps: CatalogStep[] }) {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const last = rows
+    .filter((r) => r.completed_at && r.outcome !== 'CANCELLED' && r.outcome !== 'UNDONE')
+    .sort((x, y) => (y.completed_at ?? '').localeCompare(x.completed_at ?? '') || y.started_at.localeCompare(x.started_at))[0];
+  const lastLabel = last ? steps.find((s) => s.key === last.step_key)?.label ?? last.step_key : null;
+  const lastDef = last ? steps.find((s) => s.key === last.step_key) : undefined;
+
+  const undo = useMutation({
+    mutationFn: () => callApi('compliance_step_undo', { p_filing_id: filing.id, p_reason: reason.trim() || null }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['compliance'] });
+      toast(`Reopened: ${lastLabel}`);
+      setReason('');
+      setError(null);
+      setOpen(false);
+    },
+    onError: (err) => setError(isApiError(err) ? err.message : 'Something went wrong.')
+  });
+
+  if (!last) return null;
+  return (
+    <>
+      <Button variant="ghost" icon="refresh" onClick={() => setOpen(true)}>
+        Undo last step
+      </Button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Undo the last step?">
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-slate-600">
+            <span className="font-medium text-ink">{lastLabel}</span> goes back to being the current step
+            {filing.status === 'COMPLETED' ? ', and this completed filing is reopened' : ''}. It keeps its original target, and the undo is noted in Activity.
+          </p>
+          {lastDef?.dataMarker && (
+            <div className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-amber-200">
+              This also clears the data-received date{lastDef.kind === 'CHOICE' ? ' and the chosen option (e.g. Nil filing)' : ''}.
+            </div>
+          )}
+          <Field label="Reason (optional)">
+            <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. marked done by mistake" />
+          </Field>
+          {error && <ErrorBanner message={error} />}
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setOpen(false)}>
+              Keep it
+            </Button>
+            <Button icon="refresh" loading={undo.isPending} onClick={() => undo.mutate()}>
+              Undo step
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </>
   );
 }

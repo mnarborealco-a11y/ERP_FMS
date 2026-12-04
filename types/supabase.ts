@@ -25,6 +25,7 @@ export type Database = {
           tokens: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           allowed: boolean
           company_id: string
@@ -93,6 +94,7 @@ export type Database = {
           submitted_at: string
           submitted_by: string | null
         }
+        ComputedFields: never
         Insert: {
           client_round_number?: number
           company_id: string
@@ -202,6 +204,7 @@ export type Database = {
           works_saturday: boolean
           works_sunday: boolean
         }
+        ComputedFields: never
         Insert: {
           color_primary?: string | null
           color_secondary?: string | null
@@ -245,6 +248,7 @@ export type Database = {
           gst_frequency: Database["public"]["Enums"]["gst_frequency_t"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           client_id: string
           company_id: string
@@ -299,6 +303,7 @@ export type Database = {
           updated_at: string
           workflow: Database["public"]["Enums"]["compliance_workflow_t"]
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           client_id: string
@@ -380,6 +385,7 @@ export type Database = {
           updated_at: string
           workflow: Database["public"]["Enums"]["compliance_workflow_t"]
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           create_day?: number
@@ -421,6 +427,7 @@ export type Database = {
           started_at: string
           step_key: string
         }
+        ComputedFields: never
         Insert: {
           assigned_employee_id?: string | null
           company_id: string
@@ -489,7 +496,9 @@ export type Database = {
           updated_at: string
           variant: string | null
           workflow: Database["public"]["Enums"]["compliance_workflow_t"]
+          compliance_variant_option: Json | null
         }
+        ComputedFields: "compliance_variant_option"
         Insert: {
           assigned_to?: string | null
           client_id: string
@@ -599,6 +608,7 @@ export type Database = {
           matter_id: string
           note: string | null
         }
+        ComputedFields: never
         Insert: {
           appearance_date: string
           appearance_id?: string
@@ -666,6 +676,7 @@ export type Database = {
           holiday_id: string
           label: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -729,6 +740,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_by: string
           assigned_to: string
@@ -827,6 +839,7 @@ export type Database = {
           tat_unit: Database["public"]["Enums"]["tat_unit_t"] | null
           tat_value: number | null
         }
+        ComputedFields: never
         Insert: {
           assigned_employee_id?: string | null
           client_round_number?: number
@@ -904,6 +917,7 @@ export type Database = {
           unit: Database["public"]["Enums"]["tat_unit_t"]
           value: number
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -956,6 +970,7 @@ export type Database = {
           type: Database["public"]["Enums"]["matter_type_t"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           client_approved_in_current_round?: boolean
           client_name?: string | null
@@ -1075,6 +1090,7 @@ export type Database = {
           role: Database["public"]["Enums"]["role_t"]
           status: Database["public"]["Enums"]["user_status_t"]
         }
+        ComputedFields: never
         Insert: {
           company_id?: string | null
           created_at?: string
@@ -1116,6 +1132,7 @@ export type Database = {
           ref_id: string
           ref_type: Database["public"]["Enums"]["score_ref_t"]
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -1187,6 +1204,7 @@ export type Database = {
           status: Database["public"]["Enums"]["push_status_t"]
           task_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           current_due_at: string
@@ -1291,6 +1309,7 @@ export type Database = {
           to_employee_id: string
           transfer_request_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           decided_at?: string | null
@@ -1427,6 +1446,7 @@ export type Database = {
           id: string | null
           name: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string | null
           name?: string | null
@@ -1442,6 +1462,7 @@ export type Database = {
           id: string | null
           name: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string | null
           name?: string | null
@@ -1482,6 +1503,7 @@ export type Database = {
           variant: string | null
           workflow: Database["public"]["Enums"]["compliance_workflow_t"] | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "compliance_filings_assigned_to_fkey"
@@ -1552,7 +1574,7 @@ export type Database = {
         Args: { hours: number; p_company_id: string; start_at: string }
         Returns: string
       }
-      admin_list_users: { Args: never; Returns: Json }
+      admin_list_users: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_set_user_email: {
         Args: { p_email: string; p_user_id: string }
         Returns: Json
@@ -1595,7 +1617,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      compliance_catalog: { Args: never; Returns: Json }
+      compliance_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
       compliance_client_settings_save: {
         Args: {
           p_client_id: string
@@ -1650,7 +1672,10 @@ export type Database = {
       }
       compliance_deadline: {
         Args: {
-          f: Database["public"]["Tables"]["compliance_filings"]["Row"]
+          f: Omit<
+            Database["public"]["Tables"]["compliance_filings"]["Row"],
+            Database["public"]["Tables"]["compliance_filings"]["ComputedFields"]
+          >
           p_at: string
           p_milestone: string
         }
@@ -1665,7 +1690,10 @@ export type Database = {
       }
       compliance_effective_due: {
         Args: {
-          f: Database["public"]["Tables"]["compliance_filings"]["Row"]
+          f: Omit<
+            Database["public"]["Tables"]["compliance_filings"]["Row"],
+            Database["public"]["Tables"]["compliance_filings"]["ComputedFields"]
+          >
           p_at: string
           p_milestone: string
         }
@@ -1702,7 +1730,10 @@ export type Database = {
       }
       compliance_grace_days: {
         Args: {
-          f: Database["public"]["Tables"]["compliance_filings"]["Row"]
+          f: Omit<
+            Database["public"]["Tables"]["compliance_filings"]["Row"],
+            Database["public"]["Tables"]["compliance_filings"]["ComputedFields"]
+          >
           p_at: string
         }
         Returns: number
@@ -1725,7 +1756,10 @@ export type Database = {
       }
       compliance_path_next: {
         Args: {
-          f: Database["public"]["Tables"]["compliance_filings"]["Row"]
+          f: Omit<
+            Database["public"]["Tables"]["compliance_filings"]["Row"],
+            Database["public"]["Tables"]["compliance_filings"]["ComputedFields"]
+          >
           p_after: string
           p_include_conditional: boolean
         }
@@ -1752,19 +1786,28 @@ export type Database = {
       }
       compliance_planned_at: {
         Args: {
-          f: Database["public"]["Tables"]["compliance_filings"]["Row"]
+          f: Omit<
+            Database["public"]["Tables"]["compliance_filings"]["Row"],
+            Database["public"]["Tables"]["compliance_filings"]["ComputedFields"]
+          >
           p_key: string
         }
         Returns: string
       }
-      compliance_run_generator: { Args: never; Returns: number }
+      compliance_run_generator: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       compliance_score_filing: {
         Args: { p_at: string; p_filing_id: string }
         Returns: number
       }
       compliance_step_applies: {
         Args: {
-          f: Database["public"]["Tables"]["compliance_filings"]["Row"]
+          f: Omit<
+            Database["public"]["Tables"]["compliance_filings"]["Row"],
+            Database["public"]["Tables"]["compliance_filings"]["ComputedFields"]
+          >
           p_key: string
         }
         Returns: boolean
@@ -1780,8 +1823,17 @@ export type Database = {
         Args: { p_filing_id: string; p_planned_at: string }
         Returns: Json
       }
+      compliance_step_undo: {
+        Args: { p_filing_id: string; p_reason?: string }
+        Returns: Json
+      }
       compliance_variant_option: {
-        Args: { f: Database["public"]["Tables"]["compliance_filings"]["Row"] }
+        Args: {
+          f: Omit<
+            Database["public"]["Tables"]["compliance_filings"]["Row"],
+            Database["public"]["Tables"]["compliance_filings"]["ComputedFields"]
+          >
+        }
         Returns: Json
       }
       compute_due_at: {
@@ -1802,17 +1854,23 @@ export type Database = {
         }
         Returns: Json
       }
-      current_company_claim: { Args: never; Returns: string }
-      current_role_claim: { Args: never; Returns: string }
-      dashboard_admin: { Args: never; Returns: Json }
-      dashboard_employee: { Args: never; Returns: Json }
-      is_active_caller: { Args: never; Returns: boolean }
-      is_admin_caller: { Args: never; Returns: boolean }
+      current_company_claim: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      current_role_claim: { Args: Record<PropertyKey, never>; Returns: string }
+      dashboard_admin: { Args: Record<PropertyKey, never>; Returns: Json }
+      dashboard_employee: { Args: Record<PropertyKey, never>; Returns: Json }
+      is_active_caller: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_admin_caller: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_non_working_day: {
         Args: { p_company_id: string; ts: string }
         Returns: boolean
       }
-      is_super_admin_caller: { Args: never; Returns: boolean }
+      is_super_admin_caller: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       local_midnight: { Args: { ts: string }; Returns: string }
       matter_detail: { Args: { p_matter_id: string }; Returns: Json }
       matters_admin_delete: { Args: { p_matter_id: string }; Returns: Json }
@@ -1938,7 +1996,7 @@ export type Database = {
         }
       }
       require_auth: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["CompositeTypes"]["auth_ctx"]
         SetofOptions: {
           from: "*"
@@ -1983,7 +2041,7 @@ export type Database = {
         }
         Returns: Record<string, unknown>
       }
-      run_overdue_scan: { Args: never; Returns: number }
+      run_overdue_scan: { Args: Record<PropertyKey, never>; Returns: number }
       score_overdue_for_ref: {
         Args: {
           p_company_id: string
@@ -1997,7 +2055,10 @@ export type Database = {
         }
         Returns: number
       }
-      scoring_get_my_summary: { Args: never; Returns: Json }
+      scoring_get_my_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       scoring_get_summary: {
         Args: { p_role?: Database["public"]["Enums"]["role_t"] }
         Returns: Json
@@ -2013,7 +2074,10 @@ export type Database = {
         Args: { p_days?: number; p_person_id?: string }
         Returns: Json
       }
-      scoring_recompute_overdue_now: { Args: never; Returns: Json }
+      scoring_recompute_overdue_now: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       scoring_source: {
         Args: {
           p_ref_id: string
@@ -2038,7 +2102,10 @@ export type Database = {
         Args: { p_company_id: string }
         Returns: Json
       }
-      super_admin_list_companies: { Args: never; Returns: Json }
+      super_admin_list_companies: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       super_admin_set_compliance_modules: {
         Args: {
           p_company_id: string
